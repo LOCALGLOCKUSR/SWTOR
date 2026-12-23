@@ -267,7 +267,7 @@ export function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>Sur ton PC</CardTitle>
-          <CardDescription>
+          <CardDescription className="break-words">
             Installation Windows : irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex. Ensuite, dans le jeu : Préférences, Journal de combat, Activer le journal de combat dans un fichier.
           </CardDescription>
         </CardHeader>
