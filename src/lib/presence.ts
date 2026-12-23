@@ -1,4 +1,5 @@
 import { FACTION_LABEL, ROLE_LABEL } from "./catalog";
+import { assetUrl, styleIcon } from "./icons";
 import { fightSeconds, perSecond, type SessionState } from "./session";
 
 export type DiscordActivity = {
@@ -6,6 +7,8 @@ export type DiscordActivity = {
   state: string;
   largeText: string;
   smallText: string;
+  largeImage: string;
+  smallImage: string;
   elapsedLabel: string;
 };
 
@@ -58,11 +61,15 @@ export function buildActivity(state: SessionState, elapsedLabel: string): Discor
     state.inCombat ? "Combat" : state.dead ? "À terre" : "Hors combat",
   ].filter(Boolean);
 
+  const smallIcon = state.dead ? "dead" : state.inCombat ? "combat" : state.faction ?? "idle";
+
   return {
     details: clip(details),
     state: clip(status),
     largeText: clip(largeBits.join(" · ") || "Star Wars: The Old Republic"),
     smallText: clip(smallBits.join(" · ")),
+    largeImage: assetUrl(styleIcon(state.style)),
+    smallImage: assetUrl(smallIcon),
     elapsedLabel,
   };
 }

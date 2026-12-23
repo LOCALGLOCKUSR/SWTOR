@@ -47,9 +47,8 @@ let socket: net.Socket | null = null;
 let lastPayload = "";
 const startedAt = Math.floor(Date.now() / 1000);
 
-export async function pushPresence(state: SessionState): Promise<DiscordStatus> {
-  const clientId = process.env.DISCORD_CLIENT_ID?.trim();
-  if (!clientId) return { connected: false, detail: "DISCORD_CLIENT_ID absent" };
+export async function pushPresence(state: SessionState, clientId: string | null): Promise<DiscordStatus> {
+  if (!clientId) return { connected: false, detail: "Identifiant Discord absent" };
 
   try {
     if (!socket || socket.destroyed) {
@@ -69,9 +68,12 @@ export async function pushPresence(state: SessionState): Promise<DiscordStatus> 
           state: activity.state,
           timestamps: { start: startedAt },
           assets: {
+            large_image: activity.largeImage,
             large_text: activity.largeText,
+            small_image: activity.smallImage,
             small_text: activity.smallText,
           },
+          buttons: [{ label: "Holocom sur GitHub", url: "https://github.com/LOCALGLOCKUSR/SWTOR" }],
         },
       },
     };

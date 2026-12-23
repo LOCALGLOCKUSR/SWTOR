@@ -1,7 +1,9 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { applyLine, emptySession, type SessionState } from "./session";
+import { discordClientId } from "./config";
+import { detectLogDir, detectProcesses } from "./detect";
 import { pushPresence } from "./discord";
+import { applyLine, emptySession, type SessionState } from "./session";
 
 type LiveStore = {
   state: SessionState;
@@ -10,6 +12,9 @@ type LiveStore = {
   pending: string;
   error: string | null;
   started: boolean;
+  logDir: string | null;
+  gameRunning: boolean;
+  discordRunning: boolean;
   discord: { connected: boolean; detail: string };
 };
 
@@ -24,6 +29,9 @@ function store(): LiveStore {
       pending: "",
       error: null,
       started: false,
+      logDir: null,
+      gameRunning: false,
+      discordRunning: false,
       discord: { connected: false, detail: "Discord non configuré" },
     };
   }
@@ -31,13 +39,7 @@ function store(): LiveStore {
 }
 
 export function liveEnabled(): boolean {
-  return process.env.HOLOCOM_LIVE === "1";
-}
-
-export function defaultLogDir(): string {
-  if (process.env.HOLOCOM_LOG_DIR) return process.env.HOLOCOM_LOG_DIR;
-  const home = process.env.USERPROFILE || process.env.HOME || "";
-  return path.join(home, "Documents", "Star Wars - The Old Republic", "CombatLogs");
+  return process.env.HOLOCOM_LIVE === "1" || process.env.HOLOCOM_AUTO === "1";
 }
 
 async function newestLog(dir: string): Promise<string | null> {
@@ -57,11 +59,22 @@ async function newestLog(dir: string): Promise<string | null> {
 
 async function tick() {
   const current = store();
-  const dir = defaultLogDir();
+  const detected = await detectLogDir();
+  const processes = await detectProcesses();
+  current.logDir = detected.logDir;
+  current.gameRunning = processes.gameRunning;
+  current.discordRunning = processes.discordRunning;
+
+  if (!detected.logDir) {
+    current.error = "Aucun dossier de journal trouvé";
+    return;
+  }
+
   try {
-    const file = await newestLog(dir);
+    const file = await newestLog(detected.logDir);
     if (!file) {
-      current.error = `Aucun journal dans ${dir}`;
+      current.error = `Aucun journal dans ${detected.logDir}`;
+      current.discord = await pushPresence(current.state, await discordClientId());
       return;
     }
     if (file !== current.file) {
@@ -76,19 +89,17 @@ async function tick() {
       current.pending = "";
       current.state = emptySession();
     }
-    if (info.size === current.offset) {
-      current.error = null;
-      return;
+    if (info.size !== current.offset) {
+      const handle = await readFile(/* turbopackIgnore: true */ file);
+      const chunk = new TextDecoder("windows-1252").decode(handle.subarray(current.offset));
+      current.offset = info.size;
+      const text = current.pending + chunk;
+      const lines = text.split(/\r?\n/);
+      current.pending = lines.pop() ?? "";
+      for (const line of lines) applyLine(current.state, line);
     }
-    const handle = await readFile(/* turbopackIgnore: true */ file);
-    const chunk = new TextDecoder("windows-1252").decode(handle.subarray(current.offset));
-    current.offset = info.size;
-    const text = current.pending + chunk;
-    const lines = text.split(/\r?\n/);
-    current.pending = lines.pop() ?? "";
-    for (const line of lines) applyLine(current.state, line);
     current.error = null;
-    current.discord = await pushPresence(current.state);
+    current.discord = await pushPresence(current.state, await discordClientId());
   } catch (error) {
     current.error = error instanceof Error ? error.message : "Lecture du journal impossible";
   }
@@ -111,6 +122,8 @@ export function liveSnapshot() {
     file: current.file,
     error: current.error,
     discord: current.discord,
-    logDir: defaultLogDir(),
+    logDir: current.logDir,
+    gameRunning: current.gameRunning,
+    discordRunning: current.discordRunning,
   };
 }

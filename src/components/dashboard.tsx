@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { FACTION_LABEL, ROLE_LABEL } from "@/lib/catalog";
+import { iconPath, styleIcon } from "@/lib/icons";
 import { buildActivity, healthLabel } from "@/lib/presence";
 import { SAMPLE_LINES } from "@/lib/sample-log";
 import { applyLog, emptySession, fightSeconds, perSecond, type SessionState } from "@/lib/session";
@@ -17,6 +18,7 @@ type ApiPayload = {
   error?: string | null;
   file?: string | null;
   logDir?: string;
+  discordConfigured?: boolean;
   discord: { connected: boolean; detail: string };
 };
 
@@ -39,6 +41,8 @@ export function Dashboard() {
   const [cursor, setCursor] = useState(1);
   const [startedAt, setStartedAt] = useState(0);
   const [now, setNow] = useState(0);
+  const [clientId, setClientId] = useState("");
+  const [configMessage, setConfigMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +91,8 @@ export function Dashboard() {
   }, [payload, cursor]);
 
   const activity = buildActivity(state, elapsed(startedAt, now));
+  const largeIcon = iconPath(styleIcon(state.style));
+  const smallIcon = iconPath(state.dead ? "dead" : state.inCombat ? "combat" : state.faction ?? "idle");
   const seconds = fightSeconds(state);
   const dps = perSecond(state.fight.damage, seconds);
   const hps = perSecond(state.fight.healing, seconds);
@@ -147,13 +153,11 @@ export function Dashboard() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-4">
-              <div className="relative size-20 shrink-0 rounded-lg bg-[#111214]">
-                <div className="flex h-full items-center justify-center text-2xl font-semibold text-amber-200">
-                  {(state.style ?? "SW").slice(0, 2)}
-                </div>
-                <div className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full bg-[#23a559] text-[10px] font-semibold text-black">
-                  {state.dead ? "KO" : state.inCombat ? "CBT" : "OK"}
-                </div>
+              <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-[#111214]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={largeIcon} alt={state.style ?? "Style inconnu"} className="size-20 object-cover" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={smallIcon} alt="" className="absolute -right-1 -bottom-1 size-7 rounded-full ring-2 ring-[#1e1f22]" />
               </div>
               <div className="min-w-0 space-y-1">
                 <p className="truncate text-sm text-[#b5bac1]">Joue à Holocom</p>
@@ -223,11 +227,48 @@ export function Dashboard() {
         </div>
       </section>
 
+      {payload?.mode === "live" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Discord</CardTitle>
+            <CardDescription>
+              {payload.discordConfigured
+                ? "L'identifiant Discord est enregistré sur ce PC."
+                : "Colle l'identifiant de ton application Discord. Il reste sur ce PC."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row">
+            <input
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+              inputMode="numeric"
+              placeholder="Identifiant d'application"
+              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+            />
+            <Button
+              type="button"
+              onClick={async () => {
+                const response = await fetch("/api/config", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ discordClientId: clientId }),
+                });
+                const data = (await response.json()) as { error?: string };
+                setConfigMessage(response.ok ? "Identifiant enregistré." : data.error ?? "Enregistrement impossible.");
+              }}
+            >
+              Enregistrer
+            </Button>
+            {configMessage ? <p className="text-sm text-muted-foreground">{configMessage}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>Sur ton PC</CardTitle>
           <CardDescription>
-            Préférences, Journal de combat, puis Activer le journal de combat dans un fichier. Le dossier par défaut est Documents/Star Wars - The Old Republic/CombatLogs.
+            Installation Windows : irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex. Ensuite, dans le jeu : Préférences, Journal de combat, Activer le journal de combat dans un fichier.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row">
