@@ -1,0 +1,91 @@
+import net from "node:net";
+import { buildActivity } from "./presence";
+import type { SessionState } from "./session";
+
+type DiscordStatus = { connected: boolean; detail: string };
+
+function ipcPath(index: number): string {
+  if (process.platform === "win32") return `\\\\.\\pipe\\discord-ipc-${index}`;
+  const runtime = process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || "/tmp";
+  return `${runtime}/discord-ipc-${index}`;
+}
+
+function encode(opcode: number, payload: unknown): Buffer {
+  const body = Buffer.from(JSON.stringify(payload), "utf8");
+  const header = Buffer.alloc(8);
+  header.writeUInt32LE(opcode, 0);
+  header.writeUInt32LE(body.length, 4);
+  return Buffer.concat([header, body]);
+}
+
+function connectOnce(clientId: string): Promise<net.Socket> {
+  return new Promise((resolve, reject) => {
+    let index = 0;
+    const tryNext = () => {
+      if (index > 9) {
+        reject(new Error("Discord n'est pas lancé"));
+        return;
+      }
+      const socket = net.createConnection(ipcPath(index));
+      const current = index;
+      index += 1;
+      socket.once("connect", () => {
+        socket.write(encode(0, { v: 1, client_id: clientId }));
+        resolve(socket);
+      });
+      socket.once("error", () => {
+        socket.destroy();
+        if (current < 9) tryNext();
+        else reject(new Error("Discord n'est pas lancé"));
+      });
+    };
+    tryNext();
+  });
+}
+
+let socket: net.Socket | null = null;
+let lastPayload = "";
+const startedAt = Math.floor(Date.now() / 1000);
+
+export async function pushPresence(state: SessionState): Promise<DiscordStatus> {
+  const clientId = process.env.DISCORD_CLIENT_ID?.trim();
+  if (!clientId) return { connected: false, detail: "DISCORD_CLIENT_ID absent" };
+
+  try {
+    if (!socket || socket.destroyed) {
+      socket = await connectOnce(clientId);
+      socket.on("close", () => {
+        socket = null;
+      });
+    }
+    const activity = buildActivity(state, "");
+    const payload = {
+      cmd: "SET_ACTIVITY",
+      nonce: `${Date.now()}`,
+      args: {
+        pid: process.pid,
+        activity: {
+          details: activity.details,
+          state: activity.state,
+          timestamps: { start: startedAt },
+          assets: {
+            large_text: activity.largeText,
+            small_text: activity.smallText,
+          },
+        },
+      },
+    };
+    const serialized = JSON.stringify(payload.args.activity);
+    if (serialized !== lastPayload) {
+      socket.write(encode(1, payload));
+      lastPayload = serialized;
+    }
+    return { connected: true, detail: "Présence envoyée à Discord" };
+  } catch (error) {
+    socket = null;
+    return {
+      connected: false,
+      detail: error instanceof Error ? error.message : "Discord indisponible",
+    };
+  }
+}

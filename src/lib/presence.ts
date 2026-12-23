@@ -1,0 +1,68 @@
+import { FACTION_LABEL, ROLE_LABEL } from "./catalog";
+import { fightSeconds, perSecond, type SessionState } from "./session";
+
+export type DiscordActivity = {
+  details: string;
+  state: string;
+  largeText: string;
+  smallText: string;
+  elapsedLabel: string;
+};
+
+function clip(value: string, max = 128): string {
+  if (value.length <= max) return value;
+  return `${value.slice(0, max - 1)}…`;
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("fr-FR").format(value);
+}
+
+export function healthLabel(state: SessionState): string | null {
+  if (state.health === null || state.maxHealth === null || state.maxHealth <= 0) return null;
+  const pct = Math.round((state.health / state.maxHealth) * 100);
+  return `${formatNumber(state.health)} / ${formatNumber(state.maxHealth)} PV · ${pct} %`;
+}
+
+export function buildActivity(state: SessionState, elapsedLabel: string): DiscordActivity {
+  const identity = [state.characterName, state.style, state.discipline].filter(Boolean).join(" · ");
+  const place = [state.area, state.difficulty, state.server].filter(Boolean).join(" · ");
+  const seconds = fightSeconds(state);
+  const dps = perSecond(state.fight.damage, seconds);
+  const hps = perSecond(state.fight.healing, seconds);
+
+  let details = identity || "En attente du personnage";
+  let status = place || "Zone inconnue";
+
+  if (state.dead) {
+    details = [state.characterName, "À terre"].filter(Boolean).join(" · ");
+    status = place || "Hors combat";
+  } else if (state.inCombat) {
+    if (state.role === "heal") {
+      details = `${formatNumber(hps)} soins/s · ${formatNumber(state.fight.healing)} soins`;
+    } else {
+      details = `${formatNumber(dps)} DPS · ${formatNumber(state.fight.damage)} dégâts`;
+    }
+    status = ["En combat", state.target, state.area].filter(Boolean).join(" · ");
+  }
+
+  const largeBits = [
+    state.role ? ROLE_LABEL[state.role] : null,
+    healthLabel(state),
+    state.faction ? FACTION_LABEL[state.faction] : null,
+  ].filter(Boolean);
+
+  const smallBits = [
+    state.companion ? `Compagnon · ${state.companion}` : null,
+    state.origin,
+    state.inCombat ? "Combat" : state.dead ? "À terre" : "Hors combat",
+  ].filter(Boolean);
+
+  return {
+    details: clip(details),
+    state: clip(status),
+    largeText: clip(largeBits.join(" · ") || "Star Wars: The Old Republic"),
+    smallText: clip(smallBits.join(" · ")),
+    elapsedLabel,
+  };
+}
