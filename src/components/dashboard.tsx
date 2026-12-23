@@ -264,11 +264,15 @@ export function Dashboard() {
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader>
+      <Card className="min-w-0">
+        <CardHeader className="min-w-0">
           <CardTitle>Sur ton PC</CardTitle>
-          <CardDescription className="break-words">
-            Installation Windows : irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex. Ensuite, dans le jeu : Préférences, Journal de combat, Activer le journal de combat dans un fichier.
+          <CardDescription className="max-w-full space-y-2">
+            <span className="block">Installation Windows, dans PowerShell :</span>
+            <code className="block max-w-full whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1 text-xs text-foreground">
+              irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
+            </code>
+            <span className="block">Ensuite, dans le jeu : Préférences, Journal de combat, Activer le journal de combat dans un fichier.</span>
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row">
