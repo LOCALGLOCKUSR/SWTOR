@@ -1,4 +1,4 @@
-# Holocom
+# SWTOR REACH PRESENCE (Holocom
 
 Présence Discord pour **Star Wars: The Old Republic**.
 
