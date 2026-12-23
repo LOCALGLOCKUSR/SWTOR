@@ -1,8 +1,8 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { discordClientId } from "./config";
-import { detectLogDir, detectProcesses } from "./detect";
-import { pushPresence } from "./discord";
+import { detectLogDir, detectProcesses, findGamePath } from "./detect";
+import { clearPresence, pushPresence } from "./discord";
 import { applyLine, emptySession, type SessionState } from "./session";
 
 type LiveStore = {
@@ -13,7 +13,10 @@ type LiveStore = {
   error: string | null;
   started: boolean;
   logDir: string | null;
+  gamePath: string | null;
   gameRunning: boolean;
+  sawGame: boolean;
+  missingGameTicks: number;
   discordRunning: boolean;
   discord: { connected: boolean; detail: string };
 };
@@ -30,7 +33,10 @@ function store(): LiveStore {
       error: null,
       started: false,
       logDir: null,
+      gamePath: null,
       gameRunning: false,
+      sawGame: false,
+      missingGameTicks: 0,
       discordRunning: false,
       discord: { connected: false, detail: "Discord non configuré" },
     };
@@ -62,8 +68,27 @@ async function tick() {
   const detected = await detectLogDir();
   const processes = await detectProcesses();
   current.logDir = detected.logDir;
+  current.gamePath = await findGamePath();
   current.gameRunning = processes.gameRunning;
   current.discordRunning = processes.discordRunning;
+
+  if (processes.gameRunning) {
+    current.sawGame = true;
+    current.missingGameTicks = 0;
+  } else if (current.sawGame) {
+    current.missingGameTicks += 1;
+  }
+
+  const clientId = await discordClientId();
+
+  if (process.platform === "win32" && !processes.gameRunning) {
+    current.discord = await clearPresence(clientId);
+    if (!current.sawGame) current.error = "En attente du lancement de SWTOR";
+    if (process.env.HOLOCOM_FOLLOW_GAME === "1" && current.sawGame && current.missingGameTicks >= 8) {
+      process.exit(0);
+    }
+    if (!current.sawGame) return;
+  }
 
   if (!detected.logDir) {
     current.error = "Aucun dossier de journal trouvé";
@@ -74,7 +99,6 @@ async function tick() {
     const file = await newestLog(detected.logDir);
     if (!file) {
       current.error = `Aucun journal dans ${detected.logDir}`;
-      current.discord = await pushPresence(current.state, await discordClientId());
       return;
     }
     if (file !== current.file) {
@@ -99,7 +123,9 @@ async function tick() {
       for (const line of lines) applyLine(current.state, line);
     }
     current.error = null;
-    current.discord = await pushPresence(current.state, await discordClientId());
+    if (process.platform !== "win32" || processes.gameRunning) {
+      current.discord = await pushPresence(current.state, clientId);
+    }
   } catch (error) {
     current.error = error instanceof Error ? error.message : "Lecture du journal impossible";
   }
@@ -123,6 +149,7 @@ export function liveSnapshot() {
     error: current.error,
     discord: current.discord,
     logDir: current.logDir,
+    gamePath: current.gamePath,
     gameRunning: current.gameRunning,
     discordRunning: current.discordRunning,
   };

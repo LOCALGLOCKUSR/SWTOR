@@ -4,6 +4,8 @@ import path from "node:path";
 
 export type HolocomConfig = {
   discordClientId?: string;
+  gamePath?: string;
+  logDir?: string;
 };
 
 export function configDir(): string {
@@ -36,6 +38,5 @@ export async function discordClientId(): Promise<string | null> {
   const fromEnv = process.env.DISCORD_CLIENT_ID?.trim();
   if (fromEnv) return fromEnv;
   const config = await readConfig();
-  const fromFile = config.discordClientId?.trim();
-  return fromFile || null;
+  return config.discordClientId?.trim() || null;
 }

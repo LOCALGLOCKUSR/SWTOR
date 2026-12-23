@@ -91,3 +91,30 @@ export async function pushPresence(state: SessionState, clientId: string | null)
     };
   }
 }
+
+export async function clearPresence(clientId: string | null): Promise<DiscordStatus> {
+  if (!clientId) return { connected: false, detail: "Identifiant Discord absent" };
+  try {
+    if (!socket || socket.destroyed) {
+      socket = await connectOnce(clientId);
+      socket.on("close", () => {
+        socket = null;
+      });
+    }
+    socket.write(
+      encode(1, {
+        cmd: "SET_ACTIVITY",
+        nonce: `${Date.now()}`,
+        args: { pid: process.pid, activity: null },
+      }),
+    );
+    lastPayload = "";
+    return { connected: true, detail: "Présence retirée" };
+  } catch (error) {
+    socket = null;
+    return {
+      connected: false,
+      detail: error instanceof Error ? error.message : "Discord indisponible",
+    };
+  }
+}

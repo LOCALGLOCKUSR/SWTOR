@@ -55,7 +55,8 @@ test("presence lines stay within Discord limits", () => {
   assert.ok(activity.state.length <= 128);
   assert.match(activity.details, /DPS/);
   assert.match(activity.state, /En combat/);
-  assert.match(activity.largeImage, /sorcier\.png$/);
+  assert.match(activity.largeImage, /discipline-folie\.png$/);
+  assert.match(activity.smallImage, /empire\.png$/);
   assert.ok(activity.largeImage.length <= 300);
   assert.ok(activity.smallImage.length <= 300);
 });

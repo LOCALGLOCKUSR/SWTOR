@@ -11,11 +11,14 @@ function sameOrigin(request: Request): boolean {
 export async function GET() {
   await connection();
   if (!liveEnabled()) {
-    return Response.json({ discordClientId: null, configured: false });
+    return Response.json({ discordClientId: null, gamePath: null, logDir: null, configured: false });
   }
+  const config = await readConfig();
   const clientId = await discordClientId();
   return Response.json({
     discordClientId: clientId,
+    gamePath: config.gamePath ?? null,
+    logDir: config.logDir ?? null,
     configured: Boolean(clientId),
   });
 }
@@ -29,13 +32,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "Requête refusée." }, { status: 403 });
   }
 
-  const body = (await request.json()) as { discordClientId?: string };
-  const clientId = body.discordClientId?.trim() ?? "";
-  if (!/^\d{17,20}$/.test(clientId)) {
-    return Response.json({ error: "L'identifiant Discord doit être un nombre de 17 à 20 chiffres." }, { status: 400 });
-  }
-
+  const body = (await request.json()) as { discordClientId?: string; gamePath?: string; logDir?: string };
   const current = await readConfig();
-  await writeConfig({ ...current, discordClientId: clientId });
-  return Response.json({ discordClientId: clientId, configured: true });
+  const next = { ...current };
+
+  if (body.discordClientId !== undefined) {
+    const clientId = body.discordClientId.trim();
+    if (!/^\d{17,20}$/.test(clientId)) {
+      return Response.json({ error: "L'identifiant Discord doit être un nombre de 17 à 20 chiffres." }, { status: 400 });
+    }
+    next.discordClientId = clientId;
+  }
+  if (body.gamePath !== undefined) next.gamePath = body.gamePath.trim();
+  if (body.logDir !== undefined) next.logDir = body.logDir.trim();
+
+  await writeConfig(next);
+  return Response.json({ ...next, configured: Boolean(next.discordClientId) });
 }

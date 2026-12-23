@@ -1,12 +1,12 @@
 # Holocom
 
-Présence Discord pour **Star Wars: The Old Republic**.
+Application Windows de présence Discord pour **Star Wars: The Old Republic**.
 
-Holocom lit le journal de combat que le jeu écrit déjà, détecte le personnage tout seul, et met à jour Discord. Le tableau de bord local montre la même fiche, avec les icônes de style, de faction et d'état.
+Holocom lit le journal de combat, détecte le personnage, et met Discord à jour. Elle démarre avec le jeu et se ferme quand SWTOR se ferme. Elle ne s’ajoute pas au démarrage de Windows.
 
-Holocom est un projet de fans. Il n'est pas affilié à Broadsword, Electronic Arts ou Lucasfilm. Les icônes fournies sont des marques originales Holocom, pas les logos officiels du jeu.
+Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Lucasfilm. Les emblèmes fournis sont des créations Holocom pour les factions, les 16 styles de combat et les 48 disciplines. Ce ne sont pas les logos officiels du jeu.
 
-## Installation rapide
+## Installation
 
 Sur Windows, dans PowerShell :
 
@@ -14,74 +14,57 @@ Sur Windows, dans PowerShell :
 irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
 ```
 
-Tu peux aussi télécharger `Holocom-Setup.cmd` depuis le dépôt, ou l'archive de la [dernière release](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest).
+Tu peux aussi télécharger [Holocom-Windows.zip](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Windows.zip) depuis la dernière release.
 
-L'installeur :
+L’installeur ne demande ni Git ni Node.js. Il place l’application dans `%LOCALAPPDATA%\Holocom` et crée deux raccourcis sur le Bureau :
 
-1. installe Git et Node.js LTS s'ils manquent, via `winget`
-2. clone le dépôt dans `%LOCALAPPDATA%\Holocom\app`
-3. construit l'application
-4. crée un raccourci sur le Bureau et au démarrage de Windows
-5. lance Holocom et ouvre `http://127.0.0.1:43187`
+- **Jouer a SWTOR** lance le jeu et Holocom ensemble
+- **Holocom** ouvre seulement l’application, pour la configurer
+
+Pour désinstaller :
+
+```powershell
+irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/uninstall.ps1 | iex
+```
 
 ## Première configuration
 
-1. Dans SWTOR : **Préférences → Journal de combat → Activer le journal de combat dans un fichier**.
-2. Entre dans le monde avec un personnage. Un fichier `combat_*.txt` apparaît alors.
-3. Crée une application sur le [portail développeur Discord](https://discord.com/developers/applications). Copie l'**Application ID**. Ce n'est pas un jeton de bot.
-4. Ouvre Holocom et colle cet identifiant. Il est enregistré dans `%LOCALAPPDATA%\Holocom\config.json`.
-5. Laisse Discord ouvert. La présence apparaît sur ton profil.
+1. Ouvre Holocom.
+2. Crée une application sur le [portail développeur Discord](https://discord.com/developers/applications).
+3. Copie l’**Application ID**. Ce n’est pas un jeton de bot.
+4. Colle cet identifiant dans Holocom. Il est enregistré dans `%LOCALAPPDATA%\Holocom\config.json`.
+5. Dans SWTOR : **Préférences → Journal de combat → Activer le journal de combat dans un fichier**.
+6. Lance le jeu avec **Jouer a SWTOR**.
 
-## Ce qui est détecté tout seul
+Si `swtor.exe` n’est pas trouvé, indique son chemin dans Holocom. Les emplacements cherchés automatiquement sont les installations Steam et Electronic Arts.
 
-Holocom cherche le journal dans :
+## Utilisation
+
+- Discord doit être ouvert.
+- La présence apparaît quand SWTOR est lancé.
+- Quand le jeu se ferme, Holocom retire la présence et se ferme.
+- Le bouton **Lancer SWTOR** démarre le jeu depuis l’application.
+
+## Détection
+
+Holocom trouve tout seul le dossier des journaux :
 
 - `Documents\Star Wars - The Old Republic\CombatLogs`
 - `OneDrive\Documents\Star Wars - The Old Republic\CombatLogs`
-- le préfixe Steam/Proton de SWTOR, si tu joues sous Linux
 
-Il lit ensuite, sans saisie manuelle :
+Il lit ensuite le nom du personnage, le serveur, la zone, la difficulté, le style de combat, la discipline, le rôle, le combat, la cible, les points de vie, les dégâts, les soins et le compagnon.
 
-- le nom du personnage et le serveur
-- la zone et la difficulté
-- le style de combat, la discipline et le rôle
-- le combat, la cible, les points de vie
-- les dégâts, les soins, les critiques et les morts
-- le compagnon visible dans le journal
-- si `swtor.exe` et Discord sont lancés
-
-La faction et l'histoire d'origine n'apparaissent qu'après un signal certain : une planète de départ, une flotte réservée à une faction, ou un compagnon d'histoire de classe. Le style de combat ne sert jamais à les deviner, parce qu'un personnage peut utiliser le style de l'autre faction.
+La faction et l’histoire d’origine n’apparaissent qu’après un signal certain : planète de départ, flotte réservée, ou compagnon d’histoire de classe. Le style de combat ne sert pas à les deviner.
 
 ## Carte Discord
 
-Discord affiche :
+- Grande image : emblème de la discipline, ou du style tant que la discipline est inconnue
+- Petite image : emblème de faction dès qu’elle est confirmée, sinon le rôle
+- Ligne principale : personnage et style, ou DPS / soins en combat
+- Ligne d’état : zone et serveur, ou cible en combat
+- Bouton vers ce dépôt
 
-- le nom de l'application
-- une ligne principale : personnage et style, ou DPS / soins en combat
-- une ligne d'état : zone et serveur, ou cible en combat
-- le temps écoulé
-- la grande image : icône du style de combat
-- la petite image : faction confirmée, combat, ou personnage à terre
-- les infobulles de ces images
-- un bouton vers ce dépôt, visible par les autres
-
-Le journal ne contient pas le niveau, l'équipement, l'arme, la guilde ni l'alignement. Holocom ne lit pas la mémoire du jeu.
-
-## Lancer depuis les sources
-
-```bash
-npm install
-npm run build
-HOLOCOM_AUTO=1 npm start
-```
-
-Sans `HOLOCOM_AUTO=1` ni `HOLOCOM_LIVE=1`, la page rejoue une session d'exemple.
-
-Variables utiles :
-
-- `DISCORD_CLIENT_ID` : identifiant Discord, prioritaire sur le fichier de config
-- `HOLOCOM_LOG_DIR` : dossier de journaux, si la détection automatique ne le trouve pas
-- `HOLOCOM_ASSET_BASE` : adresse des icônes envoyées à Discord
+Le journal ne contient pas le niveau, l’équipement, l’arme, la guilde ni l’alignement. Holocom ne lit pas la mémoire du jeu.
 
 ## Développement
 
@@ -92,4 +75,4 @@ npm test
 npm run lint
 ```
 
-Le serveur de développement écoute sur le port `43187`.
+Sans `HOLOCOM_AUTO=1`, la page rejoue une session d’exemple et affiche les logos.

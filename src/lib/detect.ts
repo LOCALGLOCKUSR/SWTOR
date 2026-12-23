@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
-import { readdir, stat } from "node:fs/promises";
+import { access, readdir, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { readConfig } from "./config";
 
 const execFileAsync = promisify(execFile);
 
@@ -15,8 +16,10 @@ function homeDir(): string {
   return process.env.USERPROFILE || process.env.HOME || os.homedir();
 }
 
-export function logDirCandidates(): string[] {
+export async function logDirCandidates(): Promise<string[]> {
   if (process.env.HOLOCOM_LOG_DIR) return [process.env.HOLOCOM_LOG_DIR];
+  const saved = (await readConfig()).logDir?.trim();
+  if (saved) return [saved];
   const home = homeDir();
   const candidates = [
     path.join(home, "Documents", "Star Wars - The Old Republic", "CombatLogs"),
@@ -46,7 +49,7 @@ async function dirHasLogs(dir: string): Promise<number | null> {
 }
 
 export async function detectLogDir(): Promise<DetectedPaths> {
-  const candidates = logDirCandidates();
+  const candidates = await logDirCandidates();
   let best: { dir: string; mtime: number } | null = null;
   for (const dir of candidates) {
     const mtime = await dirHasLogs(dir);
@@ -66,6 +69,35 @@ async function processListed(image: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+const GAME_CANDIDATES = [
+  "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
+  "C:\\Program Files\\Steam\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
+  "C:\\Program Files (x86)\\Electronic Arts\\BioWare\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
+  "C:\\Program Files\\Electronic Arts\\BioWare\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
+  "D:\\SteamLibrary\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
+];
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await access(/* turbopackIgnore: true */ file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function findGamePath(): Promise<string | null> {
+  const saved = (await readConfig()).gamePath?.trim();
+  if (saved && (await exists(saved))) return saved;
+  if (process.env.HOLOCOM_GAME_PATH && (await exists(process.env.HOLOCOM_GAME_PATH))) {
+    return process.env.HOLOCOM_GAME_PATH;
+  }
+  for (const candidate of GAME_CANDIDATES) {
+    if (await exists(candidate)) return candidate;
+  }
+  return null;
 }
 
 export async function detectProcesses(): Promise<{ gameRunning: boolean; discordRunning: boolean }> {

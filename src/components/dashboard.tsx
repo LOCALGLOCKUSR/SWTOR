@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { FACTION_LABEL, ROLE_LABEL } from "@/lib/catalog";
-import { iconPath, styleIcon } from "@/lib/icons";
+import { FACTION_LOGOS, STYLE_LOGOS, disciplineIcon, iconPath, styleIcon } from "@/lib/icons";
 import { buildActivity, healthLabel } from "@/lib/presence";
 import { SAMPLE_LINES } from "@/lib/sample-log";
 import { applyLog, emptySession, fightSeconds, perSecond, type SessionState } from "@/lib/session";
@@ -18,6 +18,9 @@ type ApiPayload = {
   error?: string | null;
   file?: string | null;
   logDir?: string;
+  gamePath?: string | null;
+  gameRunning?: boolean;
+  discordRunning?: boolean;
   discordConfigured?: boolean;
   discord: { connected: boolean; detail: string };
 };
@@ -43,6 +46,7 @@ export function Dashboard() {
   const [now, setNow] = useState(0);
   const [clientId, setClientId] = useState("");
   const [configMessage, setConfigMessage] = useState<string | null>(null);
+  const [gamePath, setGamePath] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -91,8 +95,8 @@ export function Dashboard() {
   }, [payload, cursor]);
 
   const activity = buildActivity(state, elapsed(startedAt, now));
-  const largeIcon = iconPath(styleIcon(state.style));
-  const smallIcon = iconPath(state.dead ? "dead" : state.inCombat ? "combat" : state.faction ?? "idle");
+  const largeIcon = iconPath(disciplineIcon(state.discipline, state.style));
+  const smallIcon = iconPath(state.dead ? "dead" : state.faction ?? state.role ?? "idle");
   const seconds = fightSeconds(state);
   const dps = perSecond(state.fight.damage, seconds);
   const hps = perSecond(state.fight.healing, seconds);
@@ -194,10 +198,10 @@ export function Dashboard() {
               <Fact label="Serveur" value={state.server} />
               <Fact label="Zone" value={state.area} />
               <Fact label="Difficulté" value={state.difficulty} />
-              <Fact label="Style de combat" value={state.style} />
-              <Fact label="Discipline" value={state.discipline} />
-              <Fact label="Rôle" value={state.role ? ROLE_LABEL[state.role] : null} />
-              <Fact label="Faction" value={state.faction ? FACTION_LABEL[state.faction] : null} empty="Pas encore confirmée" />
+              <Fact label="Style de combat" value={state.style} icon={state.style ? iconPath(styleIcon(state.style)) : null} />
+              <Fact label="Discipline" value={state.discipline} icon={state.discipline ? largeIcon : null} />
+              <Fact label="Rôle" value={state.role ? ROLE_LABEL[state.role] : null} icon={state.role ? iconPath(state.role) : null} />
+              <Fact label="Faction" value={state.faction ? FACTION_LABEL[state.faction] : null} empty="Pas encore confirmée" icon={state.faction ? iconPath(state.faction) : null} />
               <Fact label="Histoire d'origine" value={state.origin} empty="Pas encore confirmée" />
               <Fact label="Compagnon" value={state.companion} />
               <Fact label="Cible" value={state.target} />
@@ -230,39 +234,94 @@ export function Dashboard() {
       {payload?.mode === "live" ? (
         <Card>
           <CardHeader>
-            <CardTitle>Discord</CardTitle>
+            <CardTitle>Configuration</CardTitle>
             <CardDescription>
-              {payload.discordConfigured
-                ? "L'identifiant Discord est enregistré sur ce PC."
-                : "Colle l'identifiant de ton application Discord. Il reste sur ce PC."}
+              Holocom se lance avec le jeu et se ferme quand SWTOR se ferme. Il ne démarre pas avec Windows.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3 sm:flex-row">
-            <input
-              value={clientId}
-              onChange={(event) => setClientId(event.target.value)}
-              inputMode="numeric"
-              placeholder="Identifiant d'application"
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-            />
-            <Button
-              type="button"
-              onClick={async () => {
-                const response = await fetch("/api/config", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ discordClientId: clientId }),
-                });
-                const data = (await response.json()) as { error?: string };
-                setConfigMessage(response.ok ? "Identifiant enregistré." : data.error ?? "Enregistrement impossible.");
-              }}
-            >
-              Enregistrer
-            </Button>
+          <CardContent className="grid gap-4">
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>Ouvre le portail développeur Discord et crée une application nommée Holocom.</li>
+              <li>Copie l’Application ID, puis colle-le ici.</li>
+              <li>Dans SWTOR, active le journal de combat dans un fichier.</li>
+            </ol>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                value={clientId}
+                onChange={(event) => setClientId(event.target.value)}
+                inputMode="numeric"
+                placeholder="Identifiant d'application Discord"
+                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm"
+              />
+              <Button
+                type="button"
+                onClick={async () => {
+                  const response = await fetch("/api/config", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ discordClientId: clientId, gamePath }),
+                  });
+                  const data = (await response.json()) as { error?: string };
+                  setConfigMessage(response.ok ? "Configuration enregistrée." : data.error ?? "Enregistrement impossible.");
+                }}
+              >
+                Enregistrer
+              </Button>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                value={gamePath}
+                onChange={(event) => setGamePath(event.target.value)}
+                placeholder={payload.gamePath ?? "Chemin de swtor.exe, si Holocom ne le trouve pas"}
+                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={async () => {
+                  const response = await fetch("/api/launch", { method: "POST" });
+                  const data = (await response.json()) as { error?: string };
+                  setConfigMessage(response.ok ? "SWTOR est lancé." : data.error ?? "Lancement impossible.");
+                }}
+              >
+                Lancer SWTOR
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Jeu {payload.gameRunning ? "lancé" : "fermé"} · Discord {payload.discordRunning ? "ouvert" : "fermé"}
+              {payload.discordConfigured ? " · identifiant enregistré" : ""}
+            </p>
             {configMessage ? <p className="text-sm text-muted-foreground">{configMessage}</p> : null}
           </CardContent>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Logos</CardTitle>
+          <CardDescription>Emblèmes Holocom pour les factions et les 16 styles de combat. Ce ne sont pas les logos officiels du jeu.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="flex flex-wrap gap-3">
+            {FACTION_LOGOS.map((logo) => (
+              <figure key={logo.slug} className="w-20 text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={iconPath(logo.slug)} alt={logo.name} className="size-20 rounded-lg" />
+                <figcaption className="mt-1 text-xs">{logo.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
+            {STYLE_LOGOS.map((logo) => (
+              <figure key={logo.slug} className="text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={iconPath(logo.slug)} alt={logo.name} className="aspect-square w-full rounded-lg" />
+                <figcaption className="mt-1 text-[11px] leading-tight">{logo.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="min-w-0">
         <CardHeader className="min-w-0">
@@ -290,11 +349,27 @@ export function Dashboard() {
   );
 }
 
-function Fact({ label, value, empty = "—" }: { label: string; value: string | null; empty?: string }) {
+function Fact({
+  label,
+  value,
+  empty = "—",
+  icon = null,
+}: {
+  label: string;
+  value: string | null;
+  empty?: string;
+  icon?: string | null;
+}) {
   return (
-    <div className="rounded-lg bg-muted/40 px-3 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-medium">{value || empty}</p>
+    <div className="flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2">
+      {icon ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={icon} alt="" className="size-10 rounded-md" />
+      ) : null}
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="font-medium">{value || empty}</p>
+      </div>
     </div>
   );
 }

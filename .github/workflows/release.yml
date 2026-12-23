@@ -20,12 +20,39 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Package installer
+      - name: Package Windows app
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path install.ps1, Holocom-Setup.cmd, README.md -DestinationPath dist/Holocom-Setup.zip
+          $ErrorActionPreference = "Stop"
+          $stage = "dist/Holocom"
+          New-Item -ItemType Directory -Force -Path "$stage/app", "$stage/runtime" | Out-Null
+          Copy-Item -Recurse ".next/standalone/*" "$stage/app"
+          New-Item -ItemType Directory -Force -Path "$stage/app/.next" | Out-Null
+          Copy-Item -Recurse ".next/static" "$stage/app/.next/static"
+          Copy-Item -Recurse "public" "$stage/app/public"
+          Copy-Item "windows/Holocom.cmd" "$stage/Holocom.cmd"
+          Copy-Item "windows/Play-SWTOR.cmd" "$stage/Play-SWTOR.cmd"
+          Copy-Item "windows/launch-game.cjs" "$stage/launch-game.cjs"
+          Copy-Item "README.md" "$stage/README.md"
+          $nodeZip = "dist/node.zip"
+          Invoke-WebRequest -Uri "https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip" -OutFile $nodeZip
+          Expand-Archive -Path $nodeZip -DestinationPath "dist/node" -Force
+          Copy-Item "dist/node/node-v22.14.0-win-x64/node.exe" "$stage/runtime/node.exe"
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/Holocom-Windows.zip"
+          Copy-Item "Holocom-Setup.cmd" "dist/Holocom-Setup.cmd"
+          Copy-Item "install.ps1" "dist/install.ps1"
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/Holocom-Setup.zip
-          generate_release_notes: true
+          files: |
+            dist/Holocom-Windows.zip
+            dist/Holocom-Setup.cmd
+            dist/install.ps1
+          body: |
+            Installation Windows :
+
+            ```powershell
+            irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
+            ```
+
+            Ou télécharge `Holocom-Windows.zip`, décompresse-le, puis lance `Play-SWTOR.cmd`.
+            Holocom démarre avec le jeu et se ferme avec lui.

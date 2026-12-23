@@ -21,6 +21,7 @@ export async function GET() {
     file: snapshot.file,
     error: snapshot.error,
     logDir: snapshot.logDir,
+    gamePath: snapshot.gamePath,
     gameRunning: snapshot.gameRunning,
     discordRunning: snapshot.discordRunning,
     discordConfigured: Boolean(await discordClientId()),

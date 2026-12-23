@@ -17,6 +17,23 @@ const STYLE_SLUGS: Record<string, string> = {
   "Franc-tireur": "franc-tireur",
 };
 
+export const STYLE_LOGOS = Object.entries(STYLE_SLUGS).map(([name, slug]) => ({ name, slug }));
+
+export const FACTION_LOGOS = [
+  { name: "République", slug: "republic" },
+  { name: "Empire", slug: "empire" },
+] as const;
+
+export function slugify(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export function iconPath(name: string): string {
   return `/icons/${name}.png`;
 }
@@ -24,6 +41,11 @@ export function iconPath(name: string): string {
 export function styleIcon(style: string | null): string {
   if (!style) return "unknown";
   return STYLE_SLUGS[style] ?? "unknown";
+}
+
+export function disciplineIcon(discipline: string | null, style: string | null): string {
+  if (discipline) return `discipline-${slugify(discipline)}`;
+  return styleIcon(style);
 }
 
 export function assetBase(): string {
