@@ -35,9 +35,9 @@ jobs:
           Copy-Item "windows/launch-game.cjs" "$stage/launch-game.cjs"
           Copy-Item "README.md" "$stage/README.md"
           $nodeZip = "dist/node.zip"
-          Invoke-WebRequest -Uri "https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip" -OutFile $nodeZip
+          Invoke-WebRequest -Uri "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip" -OutFile $nodeZip
           Expand-Archive -Path $nodeZip -DestinationPath "dist/node" -Force
-          Copy-Item "dist/node/node-v22.14.0-win-x64/node.exe" "$stage/runtime/node.exe"
+          Copy-Item "dist/node/node-v22.24.0-win-x64/node.exe" "$stage/runtime/node.exe"
           Compress-Archive -Path "$stage/*" -DestinationPath "dist/Holocom-Windows.zip"
           Copy-Item "Holocom-Setup.cmd" "dist/Holocom-Setup.cmd"
           Copy-Item "install.ps1" "dist/install.ps1"

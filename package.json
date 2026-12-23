@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 43187",
     "lint": "eslint",
-    "test": "tsx --test src/lib/session.test.ts"
+    "test": "tsx --test src/lib/session.test.ts src/lib/game-icons.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

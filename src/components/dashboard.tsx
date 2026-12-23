@@ -95,8 +95,8 @@ export function Dashboard() {
   }, [payload, cursor]);
 
   const activity = buildActivity(state, elapsed(startedAt, now));
-  const largeIcon = iconPath(disciplineIcon(state.discipline, state.style));
-  const smallIcon = iconPath(state.dead ? "dead" : state.faction ?? state.role ?? "idle");
+  const largeName = disciplineIcon(state.discipline, state.style);
+  const smallName = state.dead ? "dead" : state.faction ?? state.role ?? "idle";
   const seconds = fightSeconds(state);
   const dps = perSecond(state.fight.damage, seconds);
   const hps = perSecond(state.fight.healing, seconds);
@@ -158,10 +158,8 @@ export function Dashboard() {
           <CardContent className="space-y-4">
             <div className="flex gap-4">
               <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-[#111214]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={largeIcon} alt={state.style ?? "Style inconnu"} className="size-20 object-cover" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={smallIcon} alt="" className="absolute -right-1 -bottom-1 size-7 rounded-full ring-2 ring-[#1e1f22]" />
+                <GameIcon key={largeName} name={largeName} alt={state.discipline ?? state.style ?? "Style inconnu"} className="size-20 object-cover" />
+                <GameIcon key={smallName} name={smallName} alt="" className="absolute -right-1 -bottom-1 size-7 rounded-full object-cover ring-2 ring-[#1e1f22]" />
               </div>
               <div className="min-w-0 space-y-1">
                 <p className="truncate text-sm text-[#b5bac1]">Joue à Holocom</p>
@@ -198,10 +196,10 @@ export function Dashboard() {
               <Fact label="Serveur" value={state.server} />
               <Fact label="Zone" value={state.area} />
               <Fact label="Difficulté" value={state.difficulty} />
-              <Fact label="Style de combat" value={state.style} icon={state.style ? iconPath(styleIcon(state.style)) : null} />
-              <Fact label="Discipline" value={state.discipline} icon={state.discipline ? largeIcon : null} />
-              <Fact label="Rôle" value={state.role ? ROLE_LABEL[state.role] : null} icon={state.role ? iconPath(state.role) : null} />
-              <Fact label="Faction" value={state.faction ? FACTION_LABEL[state.faction] : null} empty="Pas encore confirmée" icon={state.faction ? iconPath(state.faction) : null} />
+              <Fact label="Style de combat" value={state.style} icon={state.style ? styleIcon(state.style) : null} />
+              <Fact label="Discipline" value={state.discipline} icon={state.discipline ? largeName : null} />
+              <Fact label="Rôle" value={state.role ? ROLE_LABEL[state.role] : null} icon={state.role} />
+              <Fact label="Faction" value={state.faction ? FACTION_LABEL[state.faction] : null} empty="Pas encore confirmée" icon={state.faction} />
               <Fact label="Histoire d'origine" value={state.origin} empty="Pas encore confirmée" />
               <Fact label="Compagnon" value={state.companion} />
               <Fact label="Cible" value={state.target} />
@@ -299,14 +297,13 @@ export function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>Logos</CardTitle>
-          <CardDescription>Emblèmes Holocom pour les factions et les 16 styles de combat. Ce ne sont pas les logos officiels du jeu.</CardDescription>
+          <CardDescription>Sur ton PC, Holocom lit les icônes dans ton installation de SWTOR. Si le jeu est absent, les emblèmes Holocom restent affichés.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap gap-3">
             {FACTION_LOGOS.map((logo) => (
               <figure key={logo.slug} className="w-20 text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={iconPath(logo.slug)} alt={logo.name} className="size-20 rounded-lg" />
+                <GameIcon key={logo.slug} name={logo.slug} alt={logo.name} className="size-20 rounded-lg object-contain" />
                 <figcaption className="mt-1 text-xs">{logo.name}</figcaption>
               </figure>
             ))}
@@ -314,8 +311,7 @@ export function Dashboard() {
           <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
             {STYLE_LOGOS.map((logo) => (
               <figure key={logo.slug} className="text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={iconPath(logo.slug)} alt={logo.name} className="aspect-square w-full rounded-lg" />
+                <GameIcon key={logo.slug} name={logo.slug} alt={logo.name} className="aspect-square w-full rounded-lg object-contain" />
                 <figcaption className="mt-1 text-[11px] leading-tight">{logo.name}</figcaption>
               </figure>
             ))}
@@ -349,6 +345,29 @@ export function Dashboard() {
   );
 }
 
+function GameIcon({ name, alt, className }: { name: string; alt: string; className: string }) {
+  const fallback = iconPath(name);
+  const [src, setSrc] = useState(fallback);
+
+  useEffect(() => {
+    let cancelled = false;
+    const gameIcon = `/api/game-icon?name=${encodeURIComponent(name)}`;
+    void fetch(gameIcon)
+      .then((response) => {
+        if (!cancelled && response.ok) setSrc(gameIcon);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [name]);
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} className={className} />
+  );
+}
+
 function Fact({
   label,
   value,
@@ -362,10 +381,7 @@ function Fact({
 }) {
   return (
     <div className="flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2">
-      {icon ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={icon} alt="" className="size-10 rounded-md" />
-      ) : null}
+      {icon ? <GameIcon key={icon} name={icon} alt="" className="size-10 rounded-md object-contain" /> : null}
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="font-medium">{value || empty}</p>

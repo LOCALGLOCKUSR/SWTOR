@@ -4,7 +4,7 @@ Application Windows de présence Discord pour **Star Wars: The Old Republic**.
 
 Holocom lit le journal de combat, détecte le personnage, et met Discord à jour. Elle démarre avec le jeu et se ferme quand SWTOR se ferme. Elle ne s’ajoute pas au démarrage de Windows.
 
-Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Lucasfilm. Les emblèmes fournis sont des créations Holocom pour les factions, les 16 styles de combat et les 48 disciplines. Ce ne sont pas les logos officiels du jeu.
+Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Lucasfilm. Sur ton PC, l’application lit les icônes de faction, de style et de discipline directement dans ton installation de SWTOR. Ces fichiers restent sur ta machine. Le dépôt GitHub ne les redistribue pas. Discord ne peut pas afficher un fichier local : la carte Discord utilise donc les emblèmes Holocom, sauf si tu ajoutes tes propres images dans ton application Discord.
 
 ## Installation
 
