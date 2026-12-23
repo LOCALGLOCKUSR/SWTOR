@@ -1,4 +1,4 @@
-# Holocom
+# SWTOR Reach Presence (Holocom)
 
 Application Windows de présence Discord pour **Star Wars: The Old Republic**.
 
