@@ -1,8 +1,8 @@
 # Holocom
 
-Présence Discord pour **Star Wars: The Old Republic**.
+Application Windows de présence Discord pour **Star Wars: The Old Republic**.
 
-Holocom lit le journal de combat de SWTOR et met Discord à jour tout seul : personnage, serveur, zone, style, discipline, rôle, combat et statistiques. Il démarre avec le jeu et se ferme quand SWTOR se ferme. Il ne s’ajoute pas au démarrage de Windows.
+Holocom lit le journal de combat et met Discord à jour tout seul : personnage, serveur, zone, style, discipline, rôle, combat et statistiques. Il s’ouvre dans sa propre fenêtre, démarre avec le jeu, et se ferme quand SWTOR se ferme. Il ne s’ajoute pas au démarrage de Windows.
 
 Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Lucasfilm.
 
@@ -12,7 +12,7 @@ Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Luc
 2. Lance l’installeur. Il ne demande ni Git ni Node.js.
 3. Utilise le raccourci **Jouer a SWTOR**.
 
-L’installeur place Holocom dans `%LOCALAPPDATA%\Holocom` et crée deux raccourcis :
+L’installeur place Holocom dans `%LOCALAPPDATA%\Holocom` et crée deux raccourcis avec l’icône Holocom :
 
 - **Jouer a SWTOR** lance le jeu et Holocom ensemble
 - **Holocom** ouvre seulement l’application
@@ -23,13 +23,15 @@ Tu peux aussi installer depuis PowerShell :
 irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
 ```
 
-Si tu viens de la version 0.2.3, réinstalle une fois avec `Holocom-Setup.exe`. Les versions suivantes se mettent à jour toutes seules.
+Si tu viens de la version 0.3.0 ou d’avant, réinstalle une fois avec `Holocom-Setup.exe`. Les raccourcis passent alors par `Holocom.exe`, avec la bonne icône, et sans fenêtre de commande.
 
 ## Mise à jour
 
-Au lancement, Holocom vérifie la dernière version publiée sur GitHub. Si une version plus récente existe, il la télécharge, remplace l’application, puis se relance. Le chemin du jeu et l’identifiant Discord déjà enregistrés sont conservés.
+Au lancement, Holocom vérifie la dernière version publiée sur GitHub. Si une version plus récente existe, il la télécharge, remplace l’application, puis se relance. Le chemin du jeu est conservé.
 
 Si GitHub est injoignable, Holocom démarre quand même la version déjà installée.
+
+Fermer la fenêtre laisse Holocom dans la zone de notification tant que la présence doit continuer. **Quitter** arrête l’application.
 
 ## Première partie
 
@@ -41,11 +43,9 @@ Si `swtor.exe` n’est pas trouvé, indique son chemin dans Holocom. Les install
 
 ## Présence Discord
 
-Oui : un seul Application ID peut servir tous les joueurs, comme l’identifiant d’un jeu. Les images ajoutées à cette application Discord sont alors visibles par tout le monde. Personne n’a besoin d’un jeton de bot.
+Tout le monde utilise la même application Discord Holocom. Personne n’a besoin de créer une application, ni de coller un identifiant, ni d’ajouter les logos.
 
-L’identifiant de l’application Holocom n’est pas encore publié avec l’installeur. Holocom réutilise donc l’identifiant déjà enregistré dans `%LOCALAPPDATA%\Holocom\config.json`. Sur un nouvel ordinateur, colle une fois l’Application ID, puis enregistre. Ce n’est pas un secret : c’est le même type d’identifiant qu’un client de présence Discord.
-
-Quand cet identifiant commun sera inclus dans Holocom, plus personne n’aura à le coller.
+Les logos de faction, de style et de discipline sont déjà sur cette application. Discord les affiche pour chaque joueur.
 
 ## Ce qui est détecté
 
@@ -66,9 +66,9 @@ La faction et l’histoire d’origine n’apparaissent qu’après un signal ce
 
 ## Logos
 
-Sur ton PC, Holocom lit dans ton installation de SWTOR les logos de l’Empire et de la République, les icônes de style, de discipline et de rôle. Le dépôt GitHub ne redistribue pas ces fichiers.
+Dans l’application, Holocom lit dans ton installation de SWTOR les logos de l’Empire et de la République, les icônes de style, de discipline et de rôle. Le dépôt GitHub ne redistribue pas ces fichiers.
 
-Discord ne peut pas afficher un fichier resté sur ton PC. Holocom prépare donc ces logos dans `%LOCALAPPDATA%\Holocom\discord-assets`. Ils doivent être ajoutés une fois dans **Rich Presence → Art Assets** de l’application Discord utilisée par Holocom. En attendant, Discord montre les emblèmes Holocom.
+Sur Discord, la carte utilise les images déjà publiées sur l’application Holocom :
 
 - Grande image : discipline, ou style tant que la discipline est inconnue
 - Petite image : faction dès qu’elle est confirmée, sinon le rôle

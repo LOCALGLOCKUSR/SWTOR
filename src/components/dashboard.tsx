@@ -212,8 +212,8 @@ export function Dashboard() {
             </div>
             {payload?.mode === "live" ? (
               <p className="text-xs text-[#b5bac1]">
-                {payload.discordAssets && payload.discordAssets.uploaded >= payload.discordAssets.total
-                  ? "Discord affiche ces logos du jeu."
+                {payload.discordShared || (payload.discordAssets && payload.discordAssets.uploaded >= payload.discordAssets.total)
+                  ? "Discord affiche les logos de l’application Holocom."
                   : "Discord affiche pour l’instant les emblèmes Holocom. Les logos du jeu apparaissent après leur ajout unique à l’application Discord Holocom."}
               </p>
             ) : null}
@@ -374,65 +374,73 @@ export function Dashboard() {
             </div>
             <p className="text-sm text-muted-foreground">
               Jeu {payload.gameRunning ? "lancé" : "fermé"} · Discord {payload.discordRunning ? "ouvert" : "fermé"}
-              {payload.discordConfigured ? " · identifiant enregistré" : ""}
+              {payload.discordShared ? " · présence Holocom commune" : payload.discordConfigured ? " · identifiant enregistré" : ""}
             </p>
             {configMessage ? <p className="text-sm text-muted-foreground">{configMessage}</p> : null}
             <div className="space-y-2 rounded-lg bg-muted/40 p-3">
               <p className="text-sm font-medium">Logos du jeu sur Discord</p>
               <p className="text-sm text-muted-foreground">
-                Discord ne peut pas lire les fichiers de ton PC. Holocom prépare les logos extraits de SWTOR. Une fois ajoutés à l’application Discord utilisée par Holocom, la carte peut les afficher.
+                {payload.discordShared
+                  ? "Les logos de faction, de style et de discipline sont déjà sur l’application Discord Holocom. Tout le monde voit les mêmes images."
+                  : "Discord ne peut pas lire les fichiers de ton PC. Holocom prépare les logos extraits de SWTOR. Une fois ajoutés à l’application Discord utilisée par Holocom, la carte peut les afficher."}
               </p>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-                <li>Ouvre le dossier préparé par Holocom.</li>
-                <li>
-                  Dans le portail développeur, ouvre Rich Presence, puis Art Assets, et clique sur Add Image(s).
-                </li>
-                <li>Sélectionne tous les PNG du dossier, puis enregistre. Les noms de fichiers deviennent les clés.</li>
-              </ol>
-              <p className="text-sm text-muted-foreground">
-                {payload.discordAssets?.error
-                  ? payload.discordAssets.error
-                  : payload.discordAssets?.preparing
-                    ? "Préparation des logos du jeu…"
-                    : `${payload.discordAssets?.exported ?? 0} / ${payload.discordAssets?.total ?? 0} images prêtes · ${payload.discordAssets?.uploaded ?? 0} reconnues par Discord`}
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={async () => {
-                    const response = await fetch("/api/discord-assets", { method: "POST" });
-                    const data = (await response.json()) as {
-                      error?: string;
-                      folder?: string;
-                      exported?: number;
-                      total?: number;
-                    };
-                    if (!response.ok) {
-                      setFolderMessage(data.error ?? "Ouverture impossible.");
-                      return;
-                    }
-                    if ((data.exported ?? 0) > 0) {
-                      setFolderMessage(`${data.exported} / ${data.total} images sont dans ${data.folder}`);
-                      return;
-                    }
-                    setFolderMessage(`Aucun logo n'est encore prêt dans ${data.folder}`);
-                  }}
-                >
-                  Ouvrir le dossier des logos
-                </Button>
-                {payload.discordClientId ? (
-                  <a
-                    href={`https://discord.com/developers/applications/${payload.discordClientId}/rich-presence/assets`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm"
+              {payload.discordShared ? null : (
+                <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  <li>Ouvre le dossier préparé par Holocom.</li>
+                  <li>
+                    Dans le portail développeur, ouvre Rich Presence, puis Art Assets, et clique sur Add Image(s).
+                  </li>
+                  <li>Sélectionne tous les PNG du dossier, puis enregistre. Les noms de fichiers deviennent les clés.</li>
+                </ol>
+              )}
+              {payload.discordShared ? null : (
+                <p className="text-sm text-muted-foreground">
+                  {payload.discordAssets?.error
+                    ? payload.discordAssets.error
+                    : payload.discordAssets?.preparing
+                      ? "Préparation des logos du jeu…"
+                      : `${payload.discordAssets?.exported ?? 0} / ${payload.discordAssets?.total ?? 0} images prêtes · ${payload.discordAssets?.uploaded ?? 0} reconnues par Discord`}
+                </p>
+              )}
+              {payload.discordShared ? null : (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={async () => {
+                      const response = await fetch("/api/discord-assets", { method: "POST" });
+                      const data = (await response.json()) as {
+                        error?: string;
+                        folder?: string;
+                        exported?: number;
+                        total?: number;
+                      };
+                      if (!response.ok) {
+                        setFolderMessage(data.error ?? "Ouverture impossible.");
+                        return;
+                      }
+                      if ((data.exported ?? 0) > 0) {
+                        setFolderMessage(`${data.exported} / ${data.total} images sont dans ${data.folder}`);
+                        return;
+                      }
+                      setFolderMessage(`Aucun logo n'est encore prêt dans ${data.folder}`);
+                    }}
                   >
-                    Ouvrir Art Assets
-                  </a>
-                ) : null}
-              </div>
-              {folderMessage ? <p className="text-sm text-muted-foreground">{folderMessage}</p> : null}
+                    Ouvrir le dossier des logos
+                  </Button>
+                  {payload.discordClientId ? (
+                    <a
+                      href={`https://discord.com/developers/applications/${payload.discordClientId}/rich-presence/assets`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm"
+                    >
+                      Ouvrir Art Assets
+                    </a>
+                  ) : null}
+                </div>
+              )}
+              {folderMessage && !payload.discordShared ? <p className="text-sm text-muted-foreground">{folderMessage}</p> : null}
             </div>
           </CardContent>
         </Card>

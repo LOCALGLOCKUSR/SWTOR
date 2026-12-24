@@ -22,11 +22,11 @@ async function knownDocuments(): Promise<string | null> {
   if (process.platform !== "win32") return null;
   if (documentsCache !== undefined) return documentsCache;
   try {
-    const { stdout } = await execFileAsync("powershell.exe", [
-      "-NoProfile",
-      "-Command",
-      "[Environment]::GetFolderPath('MyDocuments')",
-    ]);
+    const { stdout } = await execFileAsync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", "[Environment]::GetFolderPath('MyDocuments')"],
+      { windowsHide: true },
+    );
     documentsCache = stdout.trim() || null;
   } catch {
     documentsCache = null;
@@ -94,7 +94,7 @@ export async function detectLogDir(): Promise<DetectedPaths> {
 }
 
 async function windowsProcessList(): Promise<string> {
-  const { stdout } = await execFileAsync("tasklist", ["/NH", "/FO", "CSV"]);
+  const { stdout } = await execFileAsync("tasklist", ["/NH", "/FO", "CSV"], { windowsHide: true });
   return stdout.toLowerCase();
 }
 
@@ -104,7 +104,7 @@ async function processListed(image: string): Promise<boolean> {
       const processes = await windowsProcessList();
       return processes.includes(`"${image.toLowerCase()}"`);
     }
-    const { stdout } = await execFileAsync("ps", ["-A", "-o", "comm="]);
+    const { stdout } = await execFileAsync("ps", ["-A", "-o", "comm="], { windowsHide: true });
     return stdout.toLowerCase().includes(image.replace(/\.exe$/i, "").toLowerCase());
   } catch {
     return false;

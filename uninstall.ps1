@@ -4,7 +4,7 @@ $Desktop = [Environment]::GetFolderPath("Desktop")
 $Startup = Join-Path ([Environment]::GetFolderPath("Startup")) "Holocom.lnk"
 $Uninstaller = Join-Path $Root "unins000.exe"
 
-Get-Process -Name node -ErrorAction SilentlyContinue |
+Get-Process -Name Holocom, node -ErrorAction SilentlyContinue |
   Where-Object { $_.Path -like "$Root*" } |
   Stop-Process -Force -ErrorAction SilentlyContinue
 

@@ -1,6 +1,6 @@
 #define AppVersion GetEnv("HOLOCOM_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.5.0"
 #endif
 
 [Setup]
@@ -14,6 +14,8 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
 OutputBaseFilename=Holocom-Setup
+SetupIconFile=..\windows\holocom.ico
+UninstallDisplayIcon={app}\Holocom.exe
 Compression=lzma
 SolidCompression=yes
 UninstallDisplayName=Holocom
@@ -29,13 +31,13 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Source: "..\dist\Holocom\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userdesktop}\Jouer a SWTOR"; Filename: "{app}\Play-SWTOR.cmd"; WorkingDir: "{app}"; Comment: "Lance SWTOR et Holocom"
-Name: "{userdesktop}\Holocom"; Filename: "{app}\Holocom.cmd"; WorkingDir: "{app}"; Comment: "Ouvre Holocom"
-Name: "{group}\Holocom"; Filename: "{app}\Holocom.cmd"; WorkingDir: "{app}"
-Name: "{group}\Jouer a SWTOR"; Filename: "{app}\Play-SWTOR.cmd"; WorkingDir: "{app}"
+Name: "{userdesktop}\Jouer a SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Lance SWTOR et Holocom"
+Name: "{userdesktop}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Ouvre Holocom"
+Name: "{group}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
+Name: "{group}\Jouer a SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
 
 [Run]
-Filename: "{app}\Holocom.cmd"; Description: "Ouvrir Holocom"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Holocom.exe"; Description: "Ouvrir Holocom"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

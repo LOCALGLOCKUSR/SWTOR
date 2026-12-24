@@ -17,9 +17,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Build Holocom desktop app
+        shell: pwsh
+        run: dotnet publish windows/HolocomApp/Holocom.csproj -c Release -r win-x64 --self-contained true -o dist/holocom-app
       - name: Package Windows app
         shell: pwsh
         run: |
@@ -31,13 +37,18 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$stage/app/.next" | Out-Null
           Copy-Item -Recurse ".next/static" "$stage/app/.next/static"
           Copy-Item -Recurse "public" "$stage/app/public"
+          Copy-Item -Recurse "dist/holocom-app/*" $stage
+          Get-ChildItem $stage -Recurse -Filter "*.pdb" | Remove-Item -Force
+          if (-not (Test-Path "$stage/Holocom.exe")) { throw "Holocom.exe est absent du paquet." }
+          if (-not (Test-Path "$stage/WebView2Loader.dll")) { throw "WebView2Loader.dll est absent du paquet." }
+          Copy-Item "windows/holocom.ico" "$stage/holocom.ico"
           Copy-Item "windows/Holocom.cmd" "$stage/Holocom.cmd"
           Copy-Item "windows/Play-SWTOR.cmd" "$stage/Play-SWTOR.cmd"
           Copy-Item "windows/holocom.cjs" "$stage/holocom.cjs"
           Copy-Item "windows/launch-game.cjs" "$stage/launch-game.cjs"
           Copy-Item "README.md" "$stage/README.md"
           Set-Content -Path "$stage/version.txt" -Value $version -NoNewline
-          if (Test-Path "discord-app-id.txt") { Copy-Item "discord-app-id.txt" "$stage/discord-app-id.txt" }
+          Copy-Item "discord-app-id.txt" "$stage/discord-app-id.txt"
           $nodeZip = "dist/node.zip"
           Invoke-WebRequest -Uri "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip" -OutFile $nodeZip
           Expand-Archive -Path $nodeZip -DestinationPath "dist/node" -Force
@@ -71,4 +82,4 @@ jobs:
             irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
             ```
 
-            Holocom démarre avec le jeu, se ferme avec lui, et se met à jour tout seul.
+            Holocom s'ouvre dans sa propre fenetre, demarre avec le jeu, et se met a jour tout seul.

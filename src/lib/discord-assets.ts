@@ -139,6 +139,6 @@ export async function openDiscordAssetDir(): Promise<string> {
   const dir = discordAssetDir();
   await mkdir(dir, { recursive: true });
   const command = process.platform === "win32" ? "explorer.exe" : "xdg-open";
-  spawn(command, [dir], { detached: true, stdio: "ignore" }).unref();
+  spawn(command, [dir], { detached: true, stdio: "ignore", windowsHide: true }).unref();
   return dir;
 }

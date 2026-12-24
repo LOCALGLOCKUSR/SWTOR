@@ -42,4 +42,4 @@ if (!game) {
   process.exit(1);
 }
 
-spawn(game, [], { detached: true, stdio: "ignore" }).unref();
+spawn(game, [], { detached: true, stdio: "ignore", windowsHide: true }).unref();

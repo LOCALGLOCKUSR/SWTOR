@@ -23,6 +23,6 @@ export async function POST(request: Request) {
     return Response.json({ error: "SWTOR est introuvable. Indique le chemin de swtor.exe." }, { status: 404 });
   }
 
-  spawn(gamePath, [], { detached: true, stdio: "ignore" }).unref();
+  spawn(gamePath, [], { detached: true, stdio: "ignore", windowsHide: true }).unref();
   return Response.json({ launched: true, gamePath });
 }

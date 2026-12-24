@@ -35,10 +35,12 @@ export async function writeConfig(next: HolocomConfig): Promise<void> {
 }
 
 const APP_ID = /^\d{17,20}$/;
+export const SHARED_DISCORD_APP_ID = "1584669114008604714";
 
 async function sharedDiscordAppId(): Promise<string | null> {
   const fromEnv = process.env.HOLOCOM_DISCORD_APP_ID?.trim();
   if (fromEnv && APP_ID.test(fromEnv)) return fromEnv;
+  if (APP_ID.test(SHARED_DISCORD_APP_ID)) return SHARED_DISCORD_APP_ID;
   for (const file of [
     path.join(configDir(), "discord-app-id.txt"),
     path.join(process.cwd(), "discord-app-id.txt"),

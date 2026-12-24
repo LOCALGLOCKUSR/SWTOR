@@ -7,7 +7,7 @@ $SetupUrl = "https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Hol
 $ZipUrl = "https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Windows.zip"
 
 function Stop-Holocom {
-  Get-Process -Name node -ErrorAction SilentlyContinue |
+  Get-Process -Name Holocom, node -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -like "$Root*" } |
     Stop-Process -Force -ErrorAction SilentlyContinue
 }
@@ -26,15 +26,20 @@ function Install-FromZip {
   $Desktop = [Environment]::GetFolderPath("Desktop")
   $Shell = New-Object -ComObject WScript.Shell
 
+  $Icon = Join-Path $Root "Holocom.exe"
+
   $Play = $Shell.CreateShortcut((Join-Path $Desktop "Jouer a SWTOR.lnk"))
-  $Play.TargetPath = Join-Path $Root "Play-SWTOR.cmd"
+  $Play.TargetPath = $Icon
+  $Play.Arguments = "--play"
   $Play.WorkingDirectory = $Root
+  $Play.IconLocation = "$Icon,0"
   $Play.Description = "Lance SWTOR et Holocom"
   $Play.Save()
 
   $App = $Shell.CreateShortcut((Join-Path $Desktop "Holocom.lnk"))
-  $App.TargetPath = Join-Path $Root "Holocom.cmd"
+  $App.TargetPath = $Icon
   $App.WorkingDirectory = $Root
+  $App.IconLocation = "$Icon,0"
   $App.Description = "Ouvre Holocom"
   $App.Save()
 }
@@ -55,4 +60,4 @@ Write-Host "Holocom est installe."
 Write-Host "Utilise le raccourci Jouer a SWTOR : le jeu et Holocom demarrent ensemble."
 Write-Host "Holocom se met a jour tout seul au lancement."
 Write-Host "Il se ferme quand le jeu se ferme, et il ne demarre pas avec Windows."
-Start-Process (Join-Path $Root "Holocom.cmd")
+Start-Process (Join-Path $Root "Holocom.exe")
