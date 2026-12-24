@@ -8,7 +8,7 @@ export type DisciplineInfo = {
   role: Role;
 };
 
-const DISCIPLINES: DisciplineInfo[] = [
+export const DISCIPLINES: DisciplineInfo[] = [
   { id: "2031339142381586", name: "Éclairs", style: "Sorcier", role: "dps" },
   { id: "2031339142381584", name: "Folie", style: "Sorcier", role: "dps" },
   { id: "2031339142381587", name: "Corruption", style: "Sorcier", role: "heal" },

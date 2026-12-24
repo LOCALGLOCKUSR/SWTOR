@@ -62,7 +62,10 @@ export function hashlittle2(input: string, pc = 0, pb = 0): [number, number] {
   return [c >>> 0, b >>> 0];
 }
 
-export function swtorPathHash(path: string): bigint {
-  const [pc, pb] = hashlittle2(path.toLowerCase());
-  return (BigInt(pc) << BigInt(32)) | BigInt(pb);
+export function swtorPathHash(resourcePath: string): bigint {
+  // SWTOR stores these names in lowercase with forward slashes. The archive key
+  // is (primary << 32) | secondary, and lookup3 returns secondary first.
+  const normalized = resourcePath.replace(/\\/g, "/").toLowerCase();
+  const [secondary, primary] = hashlittle2(normalized);
+  return (BigInt(primary) << BigInt(32)) | BigInt(secondary);
 }

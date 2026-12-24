@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { FACTION_LABEL, ROLE_LABEL } from "@/lib/catalog";
-import { FACTION_LOGOS, STYLE_LOGOS, disciplineIcon, iconPath, styleIcon } from "@/lib/icons";
+import { DISCIPLINES, FACTION_LABEL, ROLE_LABEL } from "@/lib/catalog";
+import { FACTION_LOGOS, STYLE_LOGOS, disciplineIcon, iconPath, slugify, styleIcon } from "@/lib/icons";
 import { buildActivity, healthLabel } from "@/lib/presence";
 import { SAMPLE_LINES } from "@/lib/sample-log";
 import { applyLog, emptySession, fightSeconds, perSecond, type SessionState } from "@/lib/session";
@@ -47,6 +47,7 @@ export function Dashboard() {
   const [clientId, setClientId] = useState("");
   const [configMessage, setConfigMessage] = useState<string | null>(null);
   const [gamePath, setGamePath] = useState("");
+  const [gameIcons, setGameIcons] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +77,16 @@ export function Dashboard() {
       clearInterval(poll);
       clearInterval(clock);
       clearTimeout(boot);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void iconsFromGame().then((ready) => {
+      if (!cancelled) setGameIcons(ready);
+    });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -158,8 +169,8 @@ export function Dashboard() {
           <CardContent className="space-y-4">
             <div className="flex gap-4">
               <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-[#111214]">
-                <GameIcon key={largeName} name={largeName} alt={state.discipline ?? state.style ?? "Style inconnu"} className="size-20 object-cover" />
-                <GameIcon key={smallName} name={smallName} alt="" className="absolute -right-1 -bottom-1 size-7 rounded-full object-cover ring-2 ring-[#1e1f22]" />
+                <GameIcon key={largeName} name={largeName} alt={state.discipline ?? state.style ?? "Style inconnu"} className="size-20 object-contain" />
+                <GameIcon key={smallName} name={smallName} alt="" className="absolute -right-1 -bottom-1 size-7 rounded-full bg-[#111214] object-contain ring-2 ring-[#1e1f22]" />
               </div>
               <div className="min-w-0 space-y-1">
                 <p className="truncate text-sm text-[#b5bac1]">Joue à Holocom</p>
@@ -297,7 +308,11 @@ export function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>Logos</CardTitle>
-          <CardDescription>Sur ton PC, Holocom lit les icônes dans ton installation de SWTOR. Si le jeu est absent, les emblèmes Holocom restent affichés.</CardDescription>
+          <CardDescription>
+            {gameIcons
+              ? "Icônes lues dans ton installation de SWTOR : factions, styles de combat, disciplines et rôles."
+              : "Sur ton PC, Holocom lit ces icônes dans ton installation de SWTOR. Ici, le jeu est absent, donc les emblèmes Holocom restent affichés."}
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap gap-3">
@@ -315,6 +330,17 @@ export function Dashboard() {
                 <figcaption className="mt-1 text-[11px] leading-tight">{logo.name}</figcaption>
               </figure>
             ))}
+          </div>
+          <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
+            {DISCIPLINES.map((discipline) => {
+              const slug = `discipline-${slugify(discipline.name)}`;
+              return (
+                <figure key={slug} className="text-center">
+                  <GameIcon key={slug} name={slug} alt={discipline.name} className="aspect-square w-full rounded-lg object-contain" />
+                  <figcaption className="mt-1 text-[11px] leading-tight">{discipline.name}</figcaption>
+                </figure>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -345,6 +371,16 @@ export function Dashboard() {
   );
 }
 
+let gameIconsReady: Promise<boolean> | null = null;
+
+function iconsFromGame(): Promise<boolean> {
+  gameIconsReady ??= fetch("/api/game-icon?ready=1")
+    .then((response) => response.json() as Promise<{ ready?: boolean }>)
+    .then((data) => Boolean(data.ready))
+    .catch(() => false);
+  return gameIconsReady;
+}
+
 function GameIcon({ name, alt, className }: { name: string; alt: string; className: string }) {
   const fallback = iconPath(name);
   const [src, setSrc] = useState(fallback);
@@ -352,11 +388,12 @@ function GameIcon({ name, alt, className }: { name: string; alt: string; classNa
   useEffect(() => {
     let cancelled = false;
     const gameIcon = `/api/game-icon?name=${encodeURIComponent(name)}`;
-    void fetch(gameIcon)
-      .then((response) => {
+    void iconsFromGame().then((ready) => {
+      if (!ready) return;
+      return fetch(gameIcon).then((response) => {
         if (!cancelled && response.ok) setSrc(gameIcon);
-      })
-      .catch(() => undefined);
+      });
+    });
     return () => {
       cancelled = true;
     };

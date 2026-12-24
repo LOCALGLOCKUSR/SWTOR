@@ -67,9 +67,12 @@ export async function readMypFile(file: string, entry: MypEntry): Promise<Buffer
     const payload = Buffer.alloc(entry.compressedSize);
     await handle.read(payload, 0, payload.length, entry.dataOffset);
     if (entry.compression === 0) return payload;
-    if (entry.version >= 6) {
-      if (!zstdDecompressSync) throw new Error("Cette version de Node ne lit pas les archives zstd");
-      return zstdDecompressSync(payload);
+    const zstd = payload.length >= 4 && payload[0] === 0x28 && payload[1] === 0xb5 && payload[2] === 0x2f && payload[3] === 0xfd;
+    if (zstd || entry.version >= 6) {
+      if (zstd) {
+        if (!zstdDecompressSync) throw new Error("Cette version de Node ne lit pas les archives zstd");
+        return zstdDecompressSync(payload);
+      }
     }
     return inflateSync(payload);
   } finally {
