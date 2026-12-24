@@ -1,4 +1,5 @@
 import net from "node:net";
+import { presenceImage } from "./discord-assets";
 import { buildActivity } from "./presence";
 import type { SessionState } from "./session";
 
@@ -68,9 +69,9 @@ export async function pushPresence(state: SessionState, clientId: string | null)
           state: activity.state,
           timestamps: { start: startedAt },
           assets: {
-            large_image: activity.largeImage,
+            large_image: presenceImage(activity.largeIcon),
             large_text: activity.largeText,
-            small_image: activity.smallImage,
+            small_image: presenceImage(activity.smallIcon),
             small_text: activity.smallText,
           },
           buttons: [{ label: "Holocom sur GitHub", url: "https://github.com/LOCALGLOCKUSR/SWTOR" }],

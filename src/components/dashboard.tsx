@@ -22,6 +22,15 @@ type ApiPayload = {
   gameRunning?: boolean;
   discordRunning?: boolean;
   discordConfigured?: boolean;
+  discordClientId?: string | null;
+  discordAssets?: {
+    folder: string;
+    exported: number;
+    total: number;
+    uploaded: number;
+    preparing: boolean;
+    error: string | null;
+  };
   discord: { connected: boolean; detail: string };
 };
 
@@ -47,6 +56,7 @@ export function Dashboard() {
   const [clientId, setClientId] = useState("");
   const [configMessage, setConfigMessage] = useState<string | null>(null);
   const [gamePath, setGamePath] = useState("");
+  const [folderMessage, setFolderMessage] = useState<string | null>(null);
   const [gameIcons, setGameIcons] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -179,6 +189,13 @@ export function Dashboard() {
                 <p className="text-sm text-[#b5bac1]">{elapsed(startedAt, now)} écoulées</p>
               </div>
             </div>
+            {payload?.mode === "live" ? (
+              <p className="text-xs text-[#b5bac1]">
+                {payload.discordAssets && payload.discordAssets.uploaded >= payload.discordAssets.total
+                  ? "Discord affiche ces logos du jeu."
+                  : "Discord affichera ces logos après l’ajout des images préparées plus bas."}
+              </p>
+            ) : null}
             <Separator className="bg-white/10" />
             <dl className="grid gap-2 text-sm">
               <div>
@@ -281,7 +298,7 @@ export function Dashboard() {
               <input
                 value={gamePath}
                 onChange={(event) => setGamePath(event.target.value)}
-                placeholder={payload.gamePath ?? "Chemin de swtor.exe, si Holocom ne le trouve pas"}
+                placeholder={payload.gamePath ?? "Chemin de swtor.exe"}
                 className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm"
               />
               <Button
@@ -301,6 +318,63 @@ export function Dashboard() {
               {payload.discordConfigured ? " · identifiant enregistré" : ""}
             </p>
             {configMessage ? <p className="text-sm text-muted-foreground">{configMessage}</p> : null}
+            <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+              <p className="text-sm font-medium">Logos du jeu sur Discord</p>
+              <p className="text-sm text-muted-foreground">
+                Discord ne peut pas lire les fichiers de ton PC. Holocom prépare donc les logos extraits de SWTOR, et tu les ajoutes une fois dans ton application Discord.
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                <li>Ouvre le dossier préparé par Holocom.</li>
+                <li>
+                  Dans le portail développeur, ouvre Rich Presence, puis Art Assets, et clique sur Add Image(s).
+                </li>
+                <li>Sélectionne tous les PNG du dossier, puis enregistre. Les noms de fichiers deviennent les clés.</li>
+              </ol>
+              <p className="text-sm text-muted-foreground">
+                {payload.discordAssets?.error
+                  ? payload.discordAssets.error
+                  : payload.discordAssets?.preparing
+                    ? "Préparation des logos du jeu…"
+                    : `${payload.discordAssets?.exported ?? 0} / ${payload.discordAssets?.total ?? 0} images prêtes · ${payload.discordAssets?.uploaded ?? 0} reconnues par Discord`}
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={async () => {
+                    const response = await fetch("/api/discord-assets", { method: "POST" });
+                    const data = (await response.json()) as {
+                      error?: string;
+                      folder?: string;
+                      exported?: number;
+                      total?: number;
+                    };
+                    if (!response.ok) {
+                      setFolderMessage(data.error ?? "Ouverture impossible.");
+                      return;
+                    }
+                    if ((data.exported ?? 0) > 0) {
+                      setFolderMessage(`${data.exported} / ${data.total} images sont dans ${data.folder}`);
+                      return;
+                    }
+                    setFolderMessage(`Aucun logo n'est encore prêt dans ${data.folder}`);
+                  }}
+                >
+                  Ouvrir le dossier des logos
+                </Button>
+                {payload.discordClientId ? (
+                  <a
+                    href={`https://discord.com/developers/applications/${payload.discordClientId}/rich-presence/assets`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm"
+                  >
+                    Ouvrir Art Assets
+                  </a>
+                ) : null}
+              </div>
+              {folderMessage ? <p className="text-sm text-muted-foreground">{folderMessage}</p> : null}
+            </div>
           </CardContent>
         </Card>
       ) : null}

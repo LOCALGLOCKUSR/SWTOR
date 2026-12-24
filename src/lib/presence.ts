@@ -9,6 +9,8 @@ export type DiscordActivity = {
   smallText: string;
   largeImage: string;
   smallImage: string;
+  largeIcon: string;
+  smallIcon: string;
   elapsedLabel: string;
 };
 
@@ -62,14 +64,17 @@ export function buildActivity(state: SessionState, elapsedLabel: string): Discor
   ].filter(Boolean);
 
   const smallIcon = state.dead ? "dead" : state.faction ?? (state.role ?? "idle");
+  const largeIcon = disciplineIcon(state.discipline, state.style);
 
   return {
     details: clip(details),
     state: clip(status),
     largeText: clip(largeBits.join(" · ") || "Star Wars: The Old Republic"),
     smallText: clip(smallBits.join(" · ")),
-    largeImage: assetUrl(disciplineIcon(state.discipline, state.style)),
+    largeImage: assetUrl(largeIcon),
     smallImage: assetUrl(smallIcon),
+    largeIcon,
+    smallIcon,
     elapsedLabel,
   };
 }

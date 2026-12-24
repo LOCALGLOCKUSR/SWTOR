@@ -4,7 +4,7 @@ Application Windows de présence Discord pour **Star Wars: The Old Republic**.
 
 Holocom lit le journal de combat, détecte le personnage, et met Discord à jour. Elle démarre avec le jeu et se ferme quand SWTOR se ferme. Elle ne s’ajoute pas au démarrage de Windows.
 
-Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Lucasfilm. Sur ton PC, l’application lit dans ton installation de SWTOR les logos de l’Empire et de la République, les icônes de style de combat, les icônes de discipline et les icônes de rôle. Ces fichiers restent sur ta machine. Le dépôt GitHub ne les redistribue pas. Discord ne peut pas afficher un fichier local : la carte Discord utilise donc les emblèmes Holocom, sauf si tu ajoutes tes propres images dans ton application Discord.
+Holocom est un projet de fans, sans lien avec Broadsword, Electronic Arts ou Lucasfilm. Sur ton PC, l’application lit dans ton installation de SWTOR les logos de l’Empire et de la République, les icônes de style de combat, les icônes de discipline et les icônes de rôle. Ces fichiers restent sur ta machine. Le dépôt GitHub ne les redistribue pas. Discord ne peut pas afficher un fichier local : Holocom prépare donc ces logos dans `%LOCALAPPDATA%\Holocom\discord-assets`, et la carte Discord les affiche une fois qu’ils sont ajoutés à ton application Discord.
 
 ## Installation
 
@@ -33,8 +33,9 @@ irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/uninstall.ps1 | i
 2. Crée une application sur le [portail développeur Discord](https://discord.com/developers/applications).
 3. Copie l’**Application ID**. Ce n’est pas un jeton de bot.
 4. Colle cet identifiant dans Holocom. Il est enregistré dans `%LOCALAPPDATA%\Holocom\config.json`.
-5. Dans SWTOR : **Préférences → Journal de combat → Activer le journal de combat dans un fichier**.
-6. Lance le jeu avec **Jouer a SWTOR**.
+5. Dans Holocom, ouvre le dossier des logos, puis **Art Assets**. Dans Discord, clique sur **Add Image(s)**, sélectionne tous les PNG, et enregistre.
+6. Dans SWTOR : **Préférences → Journal de combat → Activer le journal de combat dans un fichier**.
+7. Lance le jeu avec **Jouer a SWTOR**.
 
 Si `swtor.exe` n’est pas trouvé, indique son chemin dans Holocom. Les emplacements cherchés automatiquement sont les installations Steam et Electronic Arts.
 
@@ -58,8 +59,9 @@ La faction et l’histoire d’origine n’apparaissent qu’après un signal ce
 
 ## Carte Discord
 
-- Grande image : emblème de la discipline, ou du style tant que la discipline est inconnue
-- Petite image : emblème de faction dès qu’elle est confirmée, sinon le rôle
+- Grande image : logo du jeu pour la discipline, ou pour le style tant que la discipline est inconnue
+- Petite image : logo du jeu pour la faction dès qu’elle est confirmée, sinon le rôle
+- Tant que ces images ne sont pas ajoutées dans Art Assets, Discord affiche les emblèmes Holocom
 - Ligne principale : personnage et style, ou DPS / soins en combat
 - Ligne d’état : zone et serveur, ou cible en combat
 - Bouton vers ce dépôt

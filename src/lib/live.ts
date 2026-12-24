@@ -3,6 +3,7 @@ import path from "node:path";
 import { discordClientId } from "./config";
 import { detectLogDir, detectProcesses, findGamePath } from "./detect";
 import { clearPresence, pushPresence } from "./discord";
+import { prepareDiscordAssets, refreshUploadedAssets } from "./discord-assets";
 import { applyLine, emptySession, type SessionState } from "./session";
 
 type LiveStore = {
@@ -80,6 +81,8 @@ async function tick() {
   }
 
   const clientId = await discordClientId();
+  prepareDiscordAssets();
+  await refreshUploadedAssets(clientId);
 
   if (process.platform === "win32" && !processes.gameRunning) {
     current.discord = await clearPresence(clientId);
