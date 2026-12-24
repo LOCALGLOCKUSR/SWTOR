@@ -23,7 +23,7 @@ Tu peux aussi installer depuis PowerShell :
 irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
 ```
 
-Si tu viens de la version 0.3.0 ou d’avant, réinstalle une fois avec `Holocom-Setup.exe`. Les raccourcis passent alors par `Holocom.exe`, avec la bonne icône, et sans fenêtre de commande.
+Si Holocom ne s’ouvre pas, réinstalle avec `Holocom-Setup.exe`. Si une erreur s’affiche, le détail est dans `%LOCALAPPDATA%\Holocom\holocom.log`.
 
 ## Mise à jour
 

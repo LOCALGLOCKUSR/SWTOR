@@ -58,7 +58,7 @@ export async function refreshUploadedAssets(clientId: string | null): Promise<vo
   try {
     const response = await fetch(
       `https://discord.com/api/v10/oauth2/applications/${clientId}/assets?nocache=true`,
-      { cache: "no-store" },
+      { cache: "no-store", signal: AbortSignal.timeout(4000) },
     );
     if (!response.ok) return;
     const assets = (await response.json()) as Array<{ name?: string }>;

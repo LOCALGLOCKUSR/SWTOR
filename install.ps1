@@ -60,4 +60,6 @@ Write-Host "Holocom est installe."
 Write-Host "Utilise le raccourci Jouer a SWTOR : le jeu et Holocom demarrent ensemble."
 Write-Host "Holocom se met a jour tout seul au lancement."
 Write-Host "Il se ferme quand le jeu se ferme, et il ne demarre pas avec Windows."
-Start-Process (Join-Path $Root "Holocom.exe")
+$AppExe = Join-Path $Root "Holocom.exe"
+if (-not (Test-Path $AppExe)) { throw "Holocom.exe est introuvable apres l'installation." }
+Start-Process $AppExe
