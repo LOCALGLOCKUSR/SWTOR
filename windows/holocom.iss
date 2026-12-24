@@ -1,6 +1,6 @@
 #define AppVersion GetEnv("HOLOCOM_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.5.1"
+  #define AppVersion "0.6.0"
 #endif
 
 [Setup]
@@ -31,10 +31,10 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Source: "..\dist\Holocom\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userdesktop}\Jouer a SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Lance SWTOR et Holocom"
+Name: "{userdesktop}\Jouer à SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Lance SWTOR et Holocom"
 Name: "{userdesktop}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Ouvre Holocom"
 Name: "{group}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
-Name: "{group}\Jouer a SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
+Name: "{group}\Jouer à SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
 
 [Run]
 Filename: "{app}\Holocom.exe"; Description: "Ouvrir Holocom"; Flags: postinstall nowait skipifsilent

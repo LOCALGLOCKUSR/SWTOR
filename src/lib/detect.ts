@@ -25,7 +25,7 @@ async function knownDocuments(): Promise<string | null> {
     const { stdout } = await execFileAsync(
       "powershell.exe",
       ["-NoProfile", "-Command", "[Environment]::GetFolderPath('MyDocuments')"],
-      { windowsHide: true },
+      { windowsHide: true, timeout: 8000 },
     );
     documentsCache = stdout.trim() || null;
   } catch {
@@ -94,7 +94,7 @@ export async function detectLogDir(): Promise<DetectedPaths> {
 }
 
 async function windowsProcessList(): Promise<string> {
-  const { stdout } = await execFileAsync("tasklist", ["/NH", "/FO", "CSV"], { windowsHide: true });
+  const { stdout } = await execFileAsync("tasklist", ["/NH", "/FO", "CSV"], { windowsHide: true, timeout: 8000 });
   return stdout.toLowerCase();
 }
 

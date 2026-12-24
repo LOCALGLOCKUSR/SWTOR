@@ -50,6 +50,7 @@ export async function latestPublishedVersion(): Promise<string | null> {
     const response = await fetch(RELEASE_API, {
       headers: { Accept: "application/vnd.github+json", "User-Agent": "Holocom" },
       cache: "no-store",
+      signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) return null;
     const data = (await response.json()) as { tag_name?: string };

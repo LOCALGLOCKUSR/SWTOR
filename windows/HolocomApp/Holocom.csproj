@@ -9,7 +9,7 @@
     <ApplicationIcon>..\holocom.ico</ApplicationIcon>
     <AssemblyName>Holocom</AssemblyName>
     <RootNamespace>Holocom</RootNamespace>
-    <Version>0.5.1</Version>
+    <Version>0.6.0</Version>
     <Product>Holocom</Product>
     <Description>Presence Discord pour Star Wars: The Old Republic</Description>
   </PropertyGroup>

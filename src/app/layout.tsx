@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Holocom — présence SWTOR",
+  title: "Holocom",
   description: "Présence Discord pour Star Wars: The Old Republic, lue dans le journal de combat.",
 };
 

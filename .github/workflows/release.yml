@@ -82,4 +82,5 @@ jobs:
             irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
             ```
 
-            Holocom s'ouvre dans sa propre fenetre, demarre avec le jeu, et se met a jour tout seul.
+            Holocom s’ouvre dans sa propre fenêtre, démarre avec le jeu et se met à jour tout seul.
+            Licence : MIT. Les logos de SWTOR sont lus dans l’installation du jeu et ne sont pas redistribués.

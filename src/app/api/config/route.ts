@@ -45,6 +45,9 @@ export async function POST(request: Request) {
   }
   if (body.gamePath !== undefined) {
     const gamePath = body.gamePath.trim();
+    if (!gamePath) {
+      return Response.json({ error: "Indique le chemin de swtor.exe." }, { status: 400 });
+    }
     if (!gamePath.toLowerCase().endsWith("swtor.exe")) {
       return Response.json({ error: "Le chemin doit pointer vers swtor.exe." }, { status: 400 });
     }
