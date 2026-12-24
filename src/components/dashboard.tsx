@@ -22,7 +22,9 @@ type ApiPayload = {
   gameRunning?: boolean;
   discordRunning?: boolean;
   discordConfigured?: boolean;
+  discordShared?: boolean;
   discordClientId?: string | null;
+  version?: string;
   discordAssets?: {
     folder: string;
     exported: number;
@@ -58,6 +60,7 @@ export function Dashboard() {
   const [gamePath, setGamePath] = useState("");
   const [folderMessage, setFolderMessage] = useState<string | null>(null);
   const [gameIcons, setGameIcons] = useState<boolean | null>(null);
+  const [update, setUpdate] = useState<{ current: string; latest: string | null; updateAvailable: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +92,22 @@ export function Dashboard() {
       clearTimeout(boot);
     };
   }, []);
+
+  useEffect(() => {
+    if (payload?.mode !== "live") return;
+    let cancelled = false;
+    void fetch("/api/update", { cache: "no-store" })
+      .then((response) => response.json() as Promise<{ current: string; latest: string | null; updateAvailable: boolean }>)
+      .then((data) => {
+        if (!cancelled) setUpdate(data);
+      })
+      .catch(() => {
+        if (!cancelled) setUpdate(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [payload?.mode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,6 +154,8 @@ export function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge variant="secondary">{payload?.mode === "live" ? "Écoute locale" : "Démonstration"}</Badge>
+          {payload?.version ? <Badge variant="outline">Version {payload.version}</Badge> : null}
+          {update?.updateAvailable ? <Badge>Mise à jour {update.latest} au prochain lancement</Badge> : null}
           <Badge variant={payload?.discord.connected ? "default" : "outline"}>{payload?.discord.detail ?? "Chargement"}</Badge>
         </div>
       </header>
@@ -193,7 +214,7 @@ export function Dashboard() {
               <p className="text-xs text-[#b5bac1]">
                 {payload.discordAssets && payload.discordAssets.uploaded >= payload.discordAssets.total
                   ? "Discord affiche ces logos du jeu."
-                  : "Discord affichera ces logos après l’ajout des images préparées plus bas."}
+                  : "Discord affiche pour l’instant les emblèmes Holocom. Les logos du jeu apparaissent après leur ajout unique à l’application Discord Holocom."}
               </p>
             ) : null}
             <Separator className="bg-white/10" />
@@ -267,33 +288,44 @@ export function Dashboard() {
           </CardHeader>
           <CardContent className="grid gap-4">
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>Ouvre le portail développeur Discord et crée une application nommée Holocom.</li>
-              <li>Copie l’Application ID, puis colle-le ici.</li>
               <li>Dans SWTOR, active le journal de combat dans un fichier.</li>
+              <li>Lance le jeu avec le raccourci Jouer a SWTOR.</li>
+              <li>Discord doit être ouvert.</li>
             </ol>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                value={clientId}
-                onChange={(event) => setClientId(event.target.value)}
-                inputMode="numeric"
-                placeholder="Identifiant d'application Discord"
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm"
-              />
-              <Button
-                type="button"
-                onClick={async () => {
-                  const response = await fetch("/api/config", {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ discordClientId: clientId, gamePath }),
-                  });
-                  const data = (await response.json()) as { error?: string };
-                  setConfigMessage(response.ok ? "Configuration enregistrée." : data.error ?? "Enregistrement impossible.");
-                }}
-              >
-                Enregistrer
-              </Button>
-            </div>
+            {payload.discordShared ? (
+              <p className="text-sm text-muted-foreground">Tout le monde utilise la même présence Discord Holocom. Aucun identifiant à coller.</p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {payload.discordConfigured
+                  ? "L’identifiant Discord déjà enregistré sur ce PC est réutilisé."
+                  : "Colle une fois l’Application ID de Holocom, puis enregistre. Les autres joueurs pourront utiliser le même identifiant."}
+              </p>
+            )}
+            {payload.discordShared ? null : (
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  value={clientId}
+                  onChange={(event) => setClientId(event.target.value)}
+                  inputMode="numeric"
+                  placeholder="Identifiant d'application Discord"
+                  className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm"
+                />
+                <Button
+                  type="button"
+                  onClick={async () => {
+                    const response = await fetch("/api/config", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify(gamePath.trim() ? { discordClientId: clientId, gamePath } : { discordClientId: clientId }),
+                    });
+                    const data = (await response.json()) as { error?: string };
+                    setConfigMessage(response.ok ? "Configuration enregistrée." : data.error ?? "Enregistrement impossible.");
+                  }}
+                >
+                  Enregistrer
+                </Button>
+              </div>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 value={gamePath}
@@ -305,12 +337,39 @@ export function Dashboard() {
                 type="button"
                 variant="secondary"
                 onClick={async () => {
+                  if (gamePath.trim()) {
+                    const saved = await fetch("/api/config", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ gamePath }),
+                    });
+                    if (!saved.ok) {
+                      const data = (await saved.json()) as { error?: string };
+                      setConfigMessage(data.error ?? "Chemin du jeu impossible à enregistrer.");
+                      return;
+                    }
+                  }
                   const response = await fetch("/api/launch", { method: "POST" });
                   const data = (await response.json()) as { error?: string };
                   setConfigMessage(response.ok ? "SWTOR est lancé." : data.error ?? "Lancement impossible.");
                 }}
               >
                 Lancer SWTOR
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={async () => {
+                  const response = await fetch("/api/config", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ gamePath }),
+                  });
+                  const data = (await response.json()) as { error?: string };
+                  setConfigMessage(response.ok ? "Chemin du jeu enregistré." : data.error ?? "Enregistrement impossible.");
+                }}
+              >
+                Enregistrer le chemin
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">
@@ -321,7 +380,7 @@ export function Dashboard() {
             <div className="space-y-2 rounded-lg bg-muted/40 p-3">
               <p className="text-sm font-medium">Logos du jeu sur Discord</p>
               <p className="text-sm text-muted-foreground">
-                Discord ne peut pas lire les fichiers de ton PC. Holocom prépare donc les logos extraits de SWTOR, et tu les ajoutes une fois dans ton application Discord.
+                Discord ne peut pas lire les fichiers de ton PC. Holocom prépare les logos extraits de SWTOR. Une fois ajoutés à l’application Discord utilisée par Holocom, la carte peut les afficher.
               </p>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>Ouvre le dossier préparé par Holocom.</li>
@@ -423,22 +482,45 @@ export function Dashboard() {
         <CardHeader className="min-w-0">
           <CardTitle>Sur ton PC</CardTitle>
           <CardDescription className="max-w-full space-y-2">
-            <span className="block">Installation Windows, dans PowerShell :</span>
-            <code className="block max-w-full whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1 text-xs text-foreground">
-              irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
-            </code>
-            <span className="block">Ensuite, dans le jeu : Préférences, Journal de combat, Activer le journal de combat dans un fichier.</span>
+            <span className="block">
+              {payload?.mode === "live"
+                ? "Holocom se met à jour au prochain lancement. Pour une première installation, télécharge Holocom-Setup.exe depuis la dernière release GitHub."
+                : "Installation Windows : télécharge Holocom-Setup.exe, ou lance cette commande dans PowerShell."}
+            </span>
+            {payload?.mode === "live" ? (
+              <a
+                href="https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+                className="block max-w-full break-all rounded-md bg-muted px-2 py-1 text-xs text-foreground underline"
+              >
+                Ouvrir la dernière release
+              </a>
+            ) : (
+              <code className="block max-w-full whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1 text-xs text-foreground">
+                irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
+              </code>
+            )}
+            <span className="block">Dans le jeu : Préférences, Journal de combat, Activer le journal de combat dans un fichier.</span>
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row">
-          <Button
-            type="button"
-            onClick={() => setCursor(1)}
-            variant="secondary"
-          >
-            Relancer la démonstration
-          </Button>
+          {payload?.mode === "demo" ? (
+            <Button
+              type="button"
+              onClick={() => setCursor(1)}
+              variant="secondary"
+            >
+              Relancer la démonstration
+            </Button>
+          ) : null}
           {payload?.logDir ? <p className="text-sm text-muted-foreground">Dossier surveillé : {payload.logDir}</p> : null}
+          {update?.latest ? (
+            <p className="text-sm text-muted-foreground">
+              Version installée {update.current}
+              {update.updateAvailable ? ` · ${update.latest} disponible au prochain lancement` : " · à jour"}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
     </main>

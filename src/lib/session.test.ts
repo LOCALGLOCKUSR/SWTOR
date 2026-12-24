@@ -48,6 +48,23 @@ test("combat style alone does not set faction", () => {
   assert.equal(state.faction, null);
 });
 
+test("a French combat log still identifies the character, faction and fight", () => {
+  const state = applyLog([
+    "[21:04:11.120] [@Serevra#689501114780001|(12.40,-3.10,4.00,88.00)|(616/616)] [] [] [ZoneOuverte {836045448953664}: Korriban {4611686087038969857}] (he3000) <v7.0.0b>",
+    "[21:04:11.240] [@Serevra#689501114780001|(12.40,-3.10,4.00,88.00)|(616/616)] [] [] [DisciplineChangée {836045448953665}: Sorcier {16141067119934185414}/Éclairs {2031339142381586}]",
+    "[21:06:02.010] [@Serevra#689501114780001|(40.10,-8.20,3.40,12.00)|(616/616)] [] [] [Événement {836045448945472}: EntréeEnCombat {836045448945489}]",
+    "[21:06:03.110] [@Serevra#689501114780001|(40.10,-8.20,3.40,12.00)|(616/616)] [Mannequin {90001}:44001|(42.00,-8.00,3.40,190.00)|(142100/180000)] [Éclair de Force {10002}] [ApplyEffect {836045448945477}: Dégâts {836045448945501}] (26300 ~26300 energy {836045448940874})",
+  ]);
+  assert.equal(state.characterName, "Serevra");
+  assert.equal(state.server, "Star Forge");
+  assert.equal(state.area, "Korriban");
+  assert.equal(state.faction, "empire");
+  assert.equal(state.style, "Sorcier");
+  assert.equal(state.discipline, "Éclairs");
+  assert.equal(state.inCombat, true);
+  assert.equal(state.fight.damage, 26300);
+});
+
 test("presence lines stay within Discord limits", () => {
   const state = applyLog(SAMPLE_LINES.slice(0, 7));
   const activity = buildActivity(state, "12:04");

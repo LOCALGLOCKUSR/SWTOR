@@ -43,7 +43,13 @@ export async function POST(request: Request) {
     }
     next.discordClientId = clientId;
   }
-  if (body.gamePath !== undefined) next.gamePath = body.gamePath.trim();
+  if (body.gamePath !== undefined) {
+    const gamePath = body.gamePath.trim();
+    if (!gamePath.toLowerCase().endsWith("swtor.exe")) {
+      return Response.json({ error: "Le chemin doit pointer vers swtor.exe." }, { status: 400 });
+    }
+    next.gamePath = gamePath;
+  }
   if (body.logDir !== undefined) next.logDir = body.logDir.trim();
 
   await writeConfig(next);

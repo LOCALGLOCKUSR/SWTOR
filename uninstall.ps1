@@ -2,6 +2,15 @@ $ErrorActionPreference = "Stop"
 $Root = Join-Path $env:LOCALAPPDATA "Holocom"
 $Desktop = [Environment]::GetFolderPath("Desktop")
 $Startup = Join-Path ([Environment]::GetFolderPath("Startup")) "Holocom.lnk"
+$Uninstaller = Join-Path $Root "unins000.exe"
+
+Get-Process -Name node -ErrorAction SilentlyContinue |
+  Where-Object { $_.Path -like "$Root*" } |
+  Stop-Process -Force -ErrorAction SilentlyContinue
+
+if (Test-Path $Uninstaller) {
+  Start-Process -FilePath $Uninstaller -ArgumentList "/VERYSILENT", "/NORESTART" -Wait
+}
 
 foreach ($name in @("Holocom.lnk", "Jouer a SWTOR.lnk")) {
   $shortcut = Join-Path $Desktop $name

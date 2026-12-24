@@ -19,6 +19,23 @@ try {
   // First launch has no saved path yet.
 }
 
+for (const steamRoot of [
+  "C:\\Program Files (x86)\\Steam\\steamapps\\libraryfolders.vdf",
+  "C:\\Program Files\\Steam\\steamapps\\libraryfolders.vdf",
+  "D:\\Steam\\steamapps\\libraryfolders.vdf",
+  "D:\\SteamLibrary\\steamapps\\libraryfolders.vdf",
+]) {
+  try {
+    const vdf = fs.readFileSync(steamRoot, "utf8");
+    for (const match of vdf.matchAll(/"path"\s+"([^"]+)"/g)) {
+      const library = match[1].replace(/\\\\/g, "\\");
+      candidates.push(path.join(library, "steamapps", "common", "Star Wars - The Old Republic", "swtor", "retailclient", "swtor.exe"));
+    }
+  } catch {
+    // Steam is not installed in this default folder.
+  }
+}
+
 const game = candidates.find((candidate) => candidate && fs.existsSync(candidate));
 if (!game) {
   console.error("SWTOR introuvable");

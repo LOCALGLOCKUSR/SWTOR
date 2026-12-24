@@ -34,9 +34,36 @@ export async function writeConfig(next: HolocomConfig): Promise<void> {
   await writeFile(/* turbopackIgnore: true */ configPath(), `${JSON.stringify(next, null, 2)}\n`, "utf8");
 }
 
+const APP_ID = /^\d{17,20}$/;
+
+async function sharedDiscordAppId(): Promise<string | null> {
+  const fromEnv = process.env.HOLOCOM_DISCORD_APP_ID?.trim();
+  if (fromEnv && APP_ID.test(fromEnv)) return fromEnv;
+  for (const file of [
+    path.join(configDir(), "discord-app-id.txt"),
+    path.join(process.cwd(), "discord-app-id.txt"),
+    path.join(process.cwd(), "..", "discord-app-id.txt"),
+  ]) {
+    try {
+      const value = (await readFile(/* turbopackIgnore: true */ file, "utf8")).trim();
+      if (APP_ID.test(value)) return value;
+    } catch {
+      // The shared id is optional until the Holocom Discord application is published.
+    }
+  }
+  return null;
+}
+
 export async function discordClientId(): Promise<string | null> {
   const fromEnv = process.env.DISCORD_CLIENT_ID?.trim();
   if (fromEnv) return fromEnv;
+  const shared = await sharedDiscordAppId();
+  if (shared) return shared;
   const config = await readConfig();
-  return config.discordClientId?.trim() || null;
+  const saved = config.discordClientId?.trim();
+  return saved && APP_ID.test(saved) ? saved : null;
+}
+
+export async function discordAppIsShared(): Promise<boolean> {
+  return (await sharedDiscordAppId()) !== null;
 }

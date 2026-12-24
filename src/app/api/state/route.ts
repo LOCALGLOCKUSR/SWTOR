@@ -1,5 +1,6 @@
 import { connection } from "next/server";
-import { discordClientId } from "@/lib/config";
+import { discordAppIsShared, discordClientId } from "@/lib/config";
+import { installedVersion } from "@/lib/update";
 import { discordAssetStatus } from "@/lib/discord-assets";
 import { ensureLive, liveEnabled, liveSnapshot } from "@/lib/live";
 import { SAMPLE_LINES } from "@/lib/sample-log";
@@ -27,7 +28,9 @@ export async function GET() {
     gameRunning: snapshot.gameRunning,
     discordRunning: snapshot.discordRunning,
     discordConfigured: Boolean(clientId),
+    discordShared: await discordAppIsShared(),
     discordClientId: clientId,
+    version: await installedVersion(),
     discordAssets: await discordAssetStatus(),
     discord: snapshot.discord,
   });

@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import { open, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { discordClientId } from "./config";
 import { detectLogDir, detectProcesses, findGamePath } from "./detect";
@@ -64,7 +64,33 @@ async function newestLog(dir: string): Promise<string | null> {
   return ranked[0]?.full ?? null;
 }
 
+let ticking = false;
+
+async function readNewBytes(file: string, offset: number, size: number): Promise<Buffer> {
+  const handle = await open(/* turbopackIgnore: true */ file, "r");
+  try {
+    const length = Math.max(0, size - offset);
+    const buffer = Buffer.alloc(length);
+    if (length) await handle.read(buffer, 0, length, offset);
+    return buffer;
+  } finally {
+    await handle.close();
+  }
+}
+
 async function tick() {
+  if (ticking) return;
+  ticking = true;
+  try {
+    await tickOnce();
+  } catch (error) {
+    store().error = error instanceof Error ? error.message : "Lecture impossible";
+  } finally {
+    ticking = false;
+  }
+}
+
+async function tickOnce() {
   const current = store();
   const detected = await detectLogDir();
   const processes = await detectProcesses();
@@ -87,7 +113,7 @@ async function tick() {
   if (process.platform === "win32" && !processes.gameRunning) {
     current.discord = await clearPresence(clientId);
     if (!current.sawGame) current.error = "En attente du lancement de SWTOR";
-    if (process.env.HOLOCOM_FOLLOW_GAME === "1" && current.sawGame && current.missingGameTicks >= 8) {
+    if (current.sawGame && current.missingGameTicks >= 8) {
       process.exit(0);
     }
     if (!current.sawGame) return;
@@ -117,8 +143,7 @@ async function tick() {
       current.state = emptySession();
     }
     if (info.size !== current.offset) {
-      const handle = await readFile(/* turbopackIgnore: true */ file);
-      const chunk = new TextDecoder("windows-1252").decode(handle.subarray(current.offset));
+      const chunk = new TextDecoder("windows-1252").decode(await readNewBytes(file, current.offset, info.size));
       current.offset = info.size;
       const text = current.pending + chunk;
       const lines = text.split(/\r?\n/);
