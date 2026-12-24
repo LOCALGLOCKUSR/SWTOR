@@ -12,15 +12,15 @@ function sameOrigin(request: Request): boolean {
 export async function POST(request: Request) {
   await connection();
   if (!liveEnabled()) {
-    return Response.json({ error: "Le lancement du jeu est disponible dans l'application installée." }, { status: 403 });
+    return Response.json({ error: "SWTOR can be launched from the installed app." }, { status: 403 });
   }
   if (!sameOrigin(request)) {
-    return Response.json({ error: "Requête refusée." }, { status: 403 });
+    return Response.json({ error: "Request refused." }, { status: 403 });
   }
 
   const gamePath = await findGamePath();
   if (!gamePath) {
-    return Response.json({ error: "SWTOR est introuvable. Indique le chemin de swtor.exe." }, { status: 404 });
+    return Response.json({ error: "SWTOR was not found. Set the path to swtor.exe." }, { status: 404 });
   }
 
   spawn(gamePath, [], { detached: true, stdio: "ignore", windowsHide: true }).unref();

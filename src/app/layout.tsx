@@ -14,13 +14,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Holocom",
-  description: "Présence Discord pour Star Wars: The Old Republic, lue dans le journal de combat.",
+  description: "Discord Rich Presence for Star Wars: The Old Republic, read from the combat log.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="fr"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="min-h-full bg-background font-sans text-foreground">{children}</body>

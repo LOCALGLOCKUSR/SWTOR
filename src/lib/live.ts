@@ -39,7 +39,7 @@ function store(): LiveStore {
       sawGame: false,
       missingGameTicks: 0,
       discordRunning: false,
-      discord: { connected: false, detail: "Discord non configuré" },
+      discord: { connected: false, detail: "Discord is not configured" },
     };
   }
   return globalStore.__holocom;
@@ -84,7 +84,7 @@ async function tick() {
   try {
     await tickOnce();
   } catch (error) {
-    store().error = error instanceof Error ? error.message : "Lecture impossible";
+    store().error = error instanceof Error ? error.message : "The combat log could not be read";
   } finally {
     ticking = false;
   }
@@ -111,7 +111,7 @@ async function tickOnce() {
 
   if (process.platform === "win32" && !processes.gameRunning) {
     current.discord = await clearPresence(clientId);
-    if (!current.sawGame) current.error = "En attente du lancement de SWTOR";
+    if (!current.sawGame) current.error = "Waiting for SWTOR to start";
     if (current.sawGame && current.missingGameTicks >= 8) {
       process.exit(0);
     }
@@ -119,14 +119,14 @@ async function tickOnce() {
   }
 
   if (!detected.logDir) {
-    current.error = "Aucun dossier de journal trouvé";
+    current.error = "No combat log folder found";
     return;
   }
 
   try {
     const file = await newestLog(detected.logDir);
     if (!file) {
-      current.error = `Aucun journal dans ${detected.logDir}`;
+      current.error = `No combat log in ${detected.logDir}`;
       return;
     }
     if (file !== current.file) {
@@ -154,7 +154,7 @@ async function tickOnce() {
       current.discord = await pushPresence(current.state, clientId);
     }
   } catch (error) {
-    current.error = error instanceof Error ? error.message : "Lecture du journal impossible";
+    current.error = error instanceof Error ? error.message : "The combat log could not be read";
   }
 }
 

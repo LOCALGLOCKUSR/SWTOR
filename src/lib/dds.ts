@@ -115,7 +115,7 @@ function dx10Format(dxgi: number): "dxt1" | "dxt3" | "dxt5" | null {
 }
 
 export function ddsToRgba(dds: Buffer): DdsImage {
-  if (dds.subarray(0, 4).toString("ascii") !== "DDS ") throw new Error("Fichier DDS invalide");
+  if (dds.subarray(0, 4).toString("ascii") !== "DDS ") throw new Error("Invalid DDS file");
   const height = dds.readUInt32LE(12);
   const width = dds.readUInt32LE(16);
   const fourCC = dds.subarray(84, 88).toString("ascii");
@@ -141,7 +141,7 @@ export function ddsToRgba(dds: Buffer): DdsImage {
     }
     return { width, height, rgba };
   }
-  throw new Error(`Format DDS non pris en charge: ${fourCC || rgbBitCount}`);
+  throw new Error(`Unsupported DDS format: ${fourCC || rgbBitCount}`);
 }
 
 export function ddsToPng(dds: Buffer): Buffer {

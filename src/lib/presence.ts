@@ -1,5 +1,6 @@
 import { FACTION_LABEL, ROLE_LABEL } from "./catalog";
 import { assetUrl, disciplineIcon } from "./icons";
+import { displayDiscipline, displayStyle } from "./labels";
 import { fightSeconds, perSecond, type SessionState } from "./session";
 
 export type DiscordActivity = {
@@ -20,35 +21,35 @@ function clip(value: string, max = 128): string {
 }
 
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat("fr-FR").format(value);
+  return new Intl.NumberFormat("en-US").format(value);
 }
 
 export function healthLabel(state: SessionState): string | null {
   if (state.health === null || state.maxHealth === null || state.maxHealth <= 0) return null;
   const pct = Math.round((state.health / state.maxHealth) * 100);
-  return `${formatNumber(state.health)} / ${formatNumber(state.maxHealth)} PV · ${pct} %`;
+  return `${formatNumber(state.health)} / ${formatNumber(state.maxHealth)} HP · ${pct}%`;
 }
 
 export function buildActivity(state: SessionState, elapsedLabel: string): DiscordActivity {
-  const identity = [state.characterName, state.style, state.discipline].filter(Boolean).join(" · ");
+  const identity = [state.characterName, displayStyle(state.style), displayDiscipline(state.discipline)].filter(Boolean).join(" · ");
   const place = [state.area, state.difficulty, state.server].filter(Boolean).join(" · ");
   const seconds = fightSeconds(state);
   const dps = perSecond(state.fight.damage, seconds);
   const hps = perSecond(state.fight.healing, seconds);
 
-  let details = identity || "En attente du personnage";
-  let status = place || "Zone inconnue";
+  let details = identity || "Waiting for a character";
+  let status = place || "Unknown area";
 
   if (state.dead) {
-    details = [state.characterName, "À terre"].filter(Boolean).join(" · ");
-    status = place || "Hors combat";
+    details = [state.characterName, "Defeated"].filter(Boolean).join(" · ");
+    status = place || "Out of combat";
   } else if (state.inCombat) {
     if (state.role === "heal") {
-      details = `${formatNumber(hps)} soins/s · ${formatNumber(state.fight.healing)} soins`;
+      details = `${formatNumber(hps)} HPS · ${formatNumber(state.fight.healing)} healing`;
     } else {
-      details = `${formatNumber(dps)} DPS · ${formatNumber(state.fight.damage)} dégâts`;
+      details = `${formatNumber(dps)} DPS · ${formatNumber(state.fight.damage)} damage`;
     }
-    status = ["En combat", state.target, state.area].filter(Boolean).join(" · ");
+    status = ["In combat", state.target, state.area].filter(Boolean).join(" · ");
   }
 
   const largeBits = [
@@ -58,9 +59,9 @@ export function buildActivity(state: SessionState, elapsedLabel: string): Discor
   ].filter(Boolean);
 
   const smallBits = [
-    state.companion ? `Compagnon · ${state.companion}` : null,
+    state.companion ? `Companion · ${state.companion}` : null,
     state.origin,
-    state.inCombat ? "Combat" : state.dead ? "À terre" : "Hors combat",
+    state.inCombat ? "Combat" : state.dead ? "Defeated" : "Out of combat",
   ].filter(Boolean);
 
   const smallIcon = state.dead ? "dead" : state.faction ?? (state.role ?? "idle");

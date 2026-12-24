@@ -1,93 +1,97 @@
 # Holocom
 
-Présence Discord pour **Star Wars: The Old Republic**. Holocom lit le journal de combat, affiche la fiche du personnage et met Discord à jour tout seul.
+Discord Rich Presence for **Star Wars: The Old Republic**. Holocom reads the combat log, shows a live character sheet, and updates Discord automatically.
 
-[Télécharger Holocom-Setup.exe](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Setup.exe) · [Dernière version](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest) · [Licence MIT](LICENSE)
+[Download Holocom-Setup.exe](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Setup.exe) · [Latest release](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest) · [MIT license](LICENSE)
 
-Holocom est un projet de fans. Il n’est pas affilié à Broadsword, Electronic Arts ou Lucasfilm.
+Holocom is a fan project. It is not affiliated with Broadsword, Electronic Arts, or Lucasfilm.
 
-## Installation
+## Install
 
-1. Télécharge [Holocom-Setup.exe](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Setup.exe).
-2. Lance l’installeur. Git et Node.js ne sont pas nécessaires.
-3. Utilise le raccourci **Jouer à SWTOR**.
+1. Download [Holocom-Setup.exe](https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Setup.exe).
+2. Run the installer. Git and Node.js are not required.
+3. Use the **Play SWTOR** shortcut.
 
-L’installeur place Holocom dans `%LOCALAPPDATA%\Holocom` et crée deux raccourcis avec l’icône Holocom :
+The installer places Holocom in `%LOCALAPPDATA%\Holocom` and creates two shortcuts with the Holocom icon:
 
-- **Jouer à SWTOR** lance le jeu et Holocom ensemble
-- **Holocom** ouvre seulement l’application
+- **Play SWTOR** starts the game and Holocom together
+- **Holocom** opens only the app
 
-Installation depuis PowerShell :
+Install from PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
 ```
 
-Holocom a besoin de Microsoft Edge WebView2, déjà présent sur Windows 10 et Windows 11 à jour. Si la fenêtre ne s’ouvre pas, le détail est dans `%LOCALAPPDATA%\Holocom\holocom.log`.
+Holocom needs Microsoft Edge WebView2, which is already present on an up-to-date Windows 10 or Windows 11 PC. If the window does not open, the details are in `%LOCALAPPDATA%\Holocom\holocom.log`.
 
-## Première partie
+## First session
 
-1. Dans SWTOR : **Préférences → Journal de combat → Activer le journal de combat dans un fichier**.
-2. Ouvre Discord.
-3. Lance le jeu avec **Jouer à SWTOR**.
+1. In SWTOR: **Preferences → Combat Log → Enable combat logging to a file**.
+2. Open Discord.
+3. Start the game with **Play SWTOR**.
 
-Si `swtor.exe` n’est pas trouvé, indique son chemin dans Holocom. Les installations Steam, y compris une bibliothèque sur un autre disque, et les installations Electronic Arts sont cherchées automatiquement.
+If `swtor.exe` is not found, set its path in Holocom. Steam installs, including a library on another drive, and Electronic Arts installs are searched automatically.
 
-Holocom démarre avec le jeu, pas avec Windows. Fermer la fenêtre le laisse dans la zone de notification. **Quitter** l’arrête. Il se ferme aussi quand SWTOR se ferme.
+Holocom starts with the game, not with Windows. Closing the window leaves it in the notification area. **Quit** stops it. It also closes when SWTOR closes.
 
-## Mise à jour
+## Updates
 
-Au lancement, Holocom vérifie la dernière version publiée sur GitHub. Si une version plus récente existe, il la télécharge, remplace l’application, puis se relance. Le chemin du jeu est conservé.
+At launch, Holocom checks the latest release on GitHub. If a newer version exists, it downloads that version, replaces the app, and starts again. The game path is kept.
 
-Si GitHub est injoignable, Holocom démarre la version déjà installée.
+If Holocom is already open when a newer release appears, a banner in the window shows the update. **Update now** downloads and installs it. You do not need to run Holocom-Setup.exe again for a normal update.
 
-## Présence Discord
+If GitHub cannot be reached, Holocom starts the version that is already installed.
 
-Tout le monde utilise la même application Discord Holocom. Personne n’a besoin de créer une application, de coller un identifiant ou d’ajouter les logos.
+## Discord presence
 
-La carte reprend ce que Discord permet d’afficher :
+Everyone uses the same Holocom Discord application. Nobody needs to create an application, paste an ID, or upload logos.
 
-- Grande image : discipline, ou style tant que la discipline est inconnue
-- Petite image : faction dès qu’elle est confirmée, sinon le rôle
-- Ligne principale : personnage et style, ou DPS et soins pendant le combat
-- Ligne d’état : zone et serveur, ou cible pendant le combat
+The card uses what Discord allows:
 
-Le reste de la fiche reste dans la fenêtre Holocom.
+- Large image: discipline, or combat style while the discipline is unknown
+- Small image: faction once it is confirmed, otherwise the role
+- Main line: character and style, or DPS and healing during combat
+- Status line: area and server, or the target during combat
 
-## Ce qui est détecté
+The rest of the character sheet stays in the Holocom window.
 
-Holocom trouve le dossier des journaux, y compris quand Documents est redirigé par OneDrive :
+## What is detected
+
+Holocom finds the combat log folder, including when Documents is redirected by OneDrive:
 
 - `Documents\Star Wars - The Old Republic\CombatLogs`
 - `OneDrive\Documents\Star Wars - The Old Republic\CombatLogs`
 
-Le journal français, anglais ou allemand convient : Holocom lit les identifiants, pas seulement les libellés.
+French, English, or German combat logs all work: Holocom reads the identifiers, not only the labels.
 
-Il affiche ensuite :
+It then shows:
 
-- le personnage, le serveur et la zone
-- le style de combat, la discipline et le rôle
-- le combat, la cible, les points de vie, les dégâts, les soins et le compagnon
+- the character, server, and area
+- the combat style, discipline, and role
+- combat, target, health, damage, healing, and companion
 
-La faction et l’histoire d’origine n’apparaissent qu’après un signal certain : planète de départ, flotte réservée, ou compagnon d’histoire de classe. Le style de combat ne sert pas à les deviner, parce qu’un style peut être joué des deux côtés.
+Faction and origin story appear only after a certain signal: a starting planet, a faction fleet, or a class-story companion. Combat style is not used to guess them, because a style can be played on both sides.
 
-Le journal ne contient pas le niveau, l’équipement, l’arme, la guilde ni l’alignement. Holocom ne lit pas la mémoire du jeu, n’intercepte pas le réseau et ne lit pas l’écran.
+The log does not contain level, gear, weapon, guild, or alignment. Holocom does not read game memory, intercept the network, or read the screen.
 
 ## Logos
 
-Dans l’application, Holocom lit dans ton installation de SWTOR les logos de l’Empire et de la République, ainsi que les icônes de style, de discipline et de rôle. Ces fichiers du jeu ne sont pas redistribués dans ce dépôt. Si le jeu est absent, Holocom affiche ses propres emblèmes.
+In the app, Holocom reads the Empire and Republic logos, plus combat style, discipline, and role icons, from your SWTOR install. Those game files are not redistributed in this repository. If the game is missing, Holocom shows its own emblems.
 
-Sur Discord, la carte utilise les images déjà publiées sur l’application Holocom.
+On Discord, the card uses the images already published on the Holocom application.
 
-## Désinstallation
+Star Wars: The Old Republic and its logos belong to their respective owners. Holocom reads those logos from the player's own game install. They are not part of this repository and are not covered by the MIT license.
 
-Dans les paramètres Windows, ou avec :
+## Uninstall
+
+From Windows Settings, or with:
 
 ```powershell
 irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/uninstall.ps1 | iex
 ```
 
-## Développement
+## Development
 
 ```bash
 npm install
@@ -96,14 +100,14 @@ npm test
 npm run lint
 ```
 
-Sans `HOLOCOM_AUTO=1`, la page rejoue une session d’exemple.
+Without `HOLOCOM_AUTO=1`, the page replays a sample session.
 
-L’application Windows se compile ainsi :
+The Windows app is built with:
 
 ```bash
 dotnet publish windows/HolocomApp/Holocom.csproj -c Release -r win-x64 --self-contained true
 ```
 
-## Licence
+## License
 
-Le code de Holocom est publié sous licence [MIT](LICENSE). Star Wars: The Old Republic et ses logos restent la propriété de leurs titulaires.
+Holocom source code is published under the [MIT license](LICENSE).

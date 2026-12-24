@@ -14,7 +14,7 @@ function paeth(left: number, up: number, upLeft: number): number {
 }
 
 export function decodePng(png: Buffer): PngImage {
-  if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("PNG invalide");
+  if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("Invalid PNG");
   let offset = 8;
   let width = 0;
   let height = 0;
@@ -31,7 +31,7 @@ export function decodePng(png: Buffer): PngImage {
       height = data.readUInt32BE(4);
       bitDepth = data[8];
       colorType = data[9];
-      if (data[12] !== 0) throw new Error("PNG entrelacé non pris en charge");
+      if (data[12] !== 0) throw new Error("Interlaced PNG files are not supported");
     } else if (type === "IDAT") {
       idat.push(data);
     } else if (type === "IEND") {
@@ -41,7 +41,7 @@ export function decodePng(png: Buffer): PngImage {
   }
 
   if (!width || !height || bitDepth !== 8 || (colorType !== 6 && colorType !== 2)) {
-    throw new Error("PNG non pris en charge");
+    throw new Error("Unsupported PNG");
   }
 
   const channels = colorType === 6 ? 4 : 3;
@@ -65,7 +65,7 @@ export function decodePng(png: Buffer): PngImage {
       else if (filter === 2) row[i] = (value + up) & 255;
       else if (filter === 3) row[i] = (value + Math.floor((left + up) / 2)) & 255;
       else if (filter === 4) row[i] = (value + paeth(left, up, upLeft)) & 255;
-      else throw new Error("Filtre PNG inconnu");
+      else throw new Error("Unknown PNG filter");
     }
     src += stride;
     for (let x = 0; x < width; x += 1) {

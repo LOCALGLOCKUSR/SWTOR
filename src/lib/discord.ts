@@ -24,7 +24,7 @@ function connectOnce(clientId: string): Promise<net.Socket> {
     let index = 0;
     const tryNext = () => {
       if (index > 9) {
-        reject(new Error("Discord n'est pas lancé"));
+        reject(new Error("Discord is not running"));
         return;
       }
       const socket = net.createConnection(ipcPath(index));
@@ -37,7 +37,7 @@ function connectOnce(clientId: string): Promise<net.Socket> {
       socket.once("error", () => {
         socket.destroy();
         if (current < 9) tryNext();
-        else reject(new Error("Discord n'est pas lancé"));
+        else reject(new Error("Discord is not running"));
       });
     };
     tryNext();
@@ -49,7 +49,7 @@ let lastPayload = "";
 const startedAt = Math.floor(Date.now() / 1000);
 
 export async function pushPresence(state: SessionState, clientId: string | null): Promise<DiscordStatus> {
-  if (!clientId) return { connected: false, detail: "Identifiant Discord absent" };
+  if (!clientId) return { connected: false, detail: "Discord application ID is missing" };
 
   try {
     if (!socket || socket.destroyed) {
@@ -74,7 +74,7 @@ export async function pushPresence(state: SessionState, clientId: string | null)
             small_image: presenceImage(activity.smallIcon),
             small_text: activity.smallText,
           },
-          buttons: [{ label: "Holocom sur GitHub", url: "https://github.com/LOCALGLOCKUSR/SWTOR" }],
+          buttons: [{ label: "Holocom on GitHub", url: "https://github.com/LOCALGLOCKUSR/SWTOR" }],
         },
       },
     };
@@ -83,18 +83,18 @@ export async function pushPresence(state: SessionState, clientId: string | null)
       socket.write(encode(1, payload));
       lastPayload = serialized;
     }
-    return { connected: true, detail: "Présence envoyée à Discord" };
+    return { connected: true, detail: "Presence sent to Discord" };
   } catch (error) {
     socket = null;
     return {
       connected: false,
-      detail: error instanceof Error ? error.message : "Discord indisponible",
+      detail: error instanceof Error ? error.message : "Discord is unavailable",
     };
   }
 }
 
 export async function clearPresence(clientId: string | null): Promise<DiscordStatus> {
-  if (!clientId) return { connected: false, detail: "Identifiant Discord absent" };
+  if (!clientId) return { connected: false, detail: "Discord application ID is missing" };
   try {
     if (!socket || socket.destroyed) {
       socket = await connectOnce(clientId);
@@ -110,12 +110,12 @@ export async function clearPresence(clientId: string | null): Promise<DiscordSta
       }),
     );
     lastPayload = "";
-    return { connected: true, detail: "Présence retirée" };
+    return { connected: true, detail: "Presence cleared" };
   } catch (error) {
     socket = null;
     return {
       connected: false,
-      detail: error instanceof Error ? error.message : "Discord indisponible",
+      detail: error instanceof Error ? error.message : "Discord is unavailable",
     };
   }
 }

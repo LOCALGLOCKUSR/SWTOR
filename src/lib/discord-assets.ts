@@ -72,7 +72,7 @@ export async function refreshUploadedAssets(clientId: string | null): Promise<vo
 async function exportDiscordAssets(): Promise<boolean> {
   exportError = null;
   if (!(await gameIconsReady())) {
-    exportError = "SWTOR est introuvable, les logos du jeu ne peuvent pas être préparés.";
+    exportError = "SWTOR was not found, so the game logos cannot be prepared.";
     return false;
   }
   const dir = discordAssetDir();
@@ -86,7 +86,7 @@ async function exportDiscordAssets(): Promise<boolean> {
     written += 1;
   }
   if (!written) {
-    exportError = "Aucun logo du jeu n'a pu être préparé pour Discord.";
+    exportError = "No game logo could be prepared for Discord.";
     return false;
   }
   return written === discordAssetNames().length;
@@ -99,7 +99,7 @@ export function prepareDiscordAssets(): void {
       exportDone = complete;
     })
     .catch((error: unknown) => {
-      exportError = error instanceof Error ? error.message : "Préparation des logos Discord impossible";
+      exportError = error instanceof Error ? error.message : "Discord logos could not be prepared";
     })
     .finally(() => {
       exportJob = null;

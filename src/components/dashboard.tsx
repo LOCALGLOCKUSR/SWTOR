@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { FACTION_LABEL, ROLE_LABEL } from "@/lib/catalog";
 import { disciplineIcon, iconPath, styleIcon } from "@/lib/icons";
+import { displayDiscipline, displayStyle } from "@/lib/labels";
 import { buildActivity, healthLabel } from "@/lib/presence";
 import { SAMPLE_LINES } from "@/lib/sample-log";
 import { applyLog, emptySession, fightSeconds, perSecond, type SessionState } from "@/lib/session";
@@ -25,8 +26,10 @@ type ApiPayload = {
   discord: { connected: boolean; detail: string };
 };
 
+type UpdateInfo = { current: string; latest: string | null; updateAvailable: boolean };
+
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat("fr-FR").format(value);
+  return new Intl.NumberFormat("en-US").format(value);
 }
 
 function elapsed(from: number, now: number): string {
@@ -46,21 +49,23 @@ export function Dashboard() {
   const [now, setNow] = useState(0);
   const [gamePath, setGamePath] = useState("");
   const [configMessage, setConfigMessage] = useState<string | null>(null);
-  const [update, setUpdate] = useState<{ current: string; latest: string | null; updateAvailable: boolean } | null>(null);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
         const response = await fetch("/api/state", { cache: "no-store" });
-        if (!response.ok) throw new Error("Holocom ne répond pas.");
+        if (!response.ok) throw new Error("Holocom is not responding.");
         const data = (await response.json()) as ApiPayload;
         if (!cancelled) {
           setPayload(data);
           setLoadError(null);
         }
       } catch (error) {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Chargement impossible.");
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Holocom could not load.");
       }
     }
     void load();
@@ -82,16 +87,20 @@ export function Dashboard() {
   useEffect(() => {
     if (payload?.mode !== "live") return;
     let cancelled = false;
-    void fetch("/api/update", { cache: "no-store" })
-      .then((response) => response.json() as Promise<{ current: string; latest: string | null; updateAvailable: boolean }>)
-      .then((data) => {
+    async function check() {
+      try {
+        const response = await fetch("/api/update", { cache: "no-store" });
+        const data = (await response.json()) as UpdateInfo;
         if (!cancelled) setUpdate(data);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setUpdate(null);
-      });
+      }
+    }
+    void check();
+    const timer = setInterval(() => void check(), 60_000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, [payload?.mode]);
 
@@ -118,11 +127,13 @@ export function Dashboard() {
   const hps = perSecond(state.fight.healing, seconds);
   const live = payload?.mode === "live";
   const waiting = live && !state.characterName;
+  const styleLabel = displayStyle(state.style);
+  const disciplineLabel = displayDiscipline(state.discipline);
 
   async function saveGamePath(): Promise<boolean> {
     const nextPath = gamePath.trim();
     if (!nextPath) {
-      setConfigMessage("Indique le chemin de swtor.exe.");
+      setConfigMessage("Enter the path to swtor.exe.");
       return false;
     }
     const response = await fetch("/api/config", {
@@ -132,10 +143,10 @@ export function Dashboard() {
     });
     const data = (await response.json()) as { error?: string };
     if (!response.ok) {
-      setConfigMessage(data.error ?? "Enregistrement impossible.");
+      setConfigMessage(data.error ?? "The path could not be saved.");
       return false;
     }
-    setConfigMessage("Chemin du jeu enregistré.");
+    setConfigMessage("Game path saved.");
     return true;
   }
 
@@ -143,7 +154,25 @@ export function Dashboard() {
     if (gamePath.trim() && !(await saveGamePath())) return;
     const response = await fetch("/api/launch", { method: "POST" });
     const data = (await response.json()) as { error?: string };
-    setConfigMessage(response.ok ? "SWTOR est lancé." : (data.error ?? "Lancement impossible."));
+    setConfigMessage(response.ok ? "SWTOR is starting." : (data.error ?? "SWTOR could not be launched."));
+  }
+
+  async function installUpdate() {
+    setUpdating(true);
+    setUpdateMessage("Downloading the update…");
+    try {
+      const response = await fetch("/api/update", { method: "POST" });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setUpdateMessage(data.error ?? "The update could not be installed.");
+        setUpdating(false);
+        return;
+      }
+      setUpdateMessage("Holocom is installing the update and will reopen.");
+    } catch {
+      setUpdateMessage("The update could not be installed.");
+      setUpdating(false);
+    }
   }
 
   return (
@@ -154,37 +183,51 @@ export function Dashboard() {
           <img src="/icons/holocom.png" alt="" className="size-14 rounded-2xl ring-1 ring-amber-200/30" />
           <div>
             <p className="text-[11px] tracking-[0.32em] text-amber-200/80 uppercase">Holocom</p>
-            <h1 className="font-heading text-2xl text-balance md:text-3xl">Présence SWTOR</h1>
-            <p className="text-sm text-muted-foreground">Journal de combat, fiche en direct, carte Discord.</p>
+            <h1 className="font-heading text-2xl text-balance md:text-3xl">SWTOR presence</h1>
+            <p className="text-sm text-muted-foreground">Combat log, live character sheet, Discord card.</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">{live ? "En direct" : payload ? "Démonstration" : "Chargement"}</Badge>
+          <Badge variant="secondary">{live ? "Live" : payload ? "Demo" : "Loading"}</Badge>
           {payload?.version ? <Badge variant="outline">Version {payload.version}</Badge> : null}
-          {update?.updateAvailable ? <Badge>Mise à jour {update.latest}</Badge> : null}
         </div>
       </header>
 
-      {loadError ? (
-        <Notice title="Holocom ne répond pas" detail={loadError} />
+      {live && update?.updateAvailable ? (
+        <Card className="ring-amber-200/40">
+          <CardHeader>
+            <CardTitle>Update available</CardTitle>
+            <CardDescription>
+              Holocom {update.latest} is ready. Version {update.current} is installed. You do not need to run Holocom-Setup.exe again.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button type="button" disabled={updating} onClick={() => void installUpdate()}>
+              {updating ? "Updating…" : "Update now"}
+            </Button>
+            {updateMessage ? <p className="text-sm text-muted-foreground">{updateMessage}</p> : null}
+          </CardContent>
+        </Card>
       ) : null}
 
-      {!payload && !loadError ? <Notice title="Holocom démarre" detail="Lecture de l’état en cours." /> : null}
+      {loadError ? <Notice title="Holocom is not responding" detail={loadError} /> : null}
+
+      {!payload && !loadError ? <Notice title="Holocom is starting" detail="Reading the current state." /> : null}
 
       {payload?.mode === "demo" ? (
         <Notice
-          title="Session d’exemple"
-          detail="Cette page rejoue un journal fictif. Sur ton PC, Holocom lit le vrai journal de combat."
+          title="Sample session"
+          detail="This page replays a sample log. On your PC, Holocom reads the real combat log."
         />
       ) : null}
 
       {live ? (
         <section className="grid gap-3 sm:grid-cols-3">
-          <Status label="SWTOR" value={payload.gameRunning ? "Lancé" : "Fermé"} ok={Boolean(payload.gameRunning)} />
-          <Status label="Discord" value={payload.discordRunning ? "Ouvert" : "Fermé"} ok={Boolean(payload.discordRunning)} />
+          <Status label="SWTOR" value={payload.gameRunning ? "Running" : "Closed"} ok={Boolean(payload.gameRunning)} />
+          <Status label="Discord" value={payload.discordRunning ? "Open" : "Closed"} ok={Boolean(payload.discordRunning)} />
           <Status
-            label="Présence"
-            value={payload.discord.connected ? "Envoyée" : payload.discord.detail}
+            label="Presence"
+            value={payload.discord.connected ? "Sent" : payload.discord.detail}
             ok={payload.discord.connected}
           />
         </section>
@@ -192,12 +235,12 @@ export function Dashboard() {
 
       {waiting ? (
         <Notice
-          title="En attente d’une entrée en jeu"
-          detail={payload?.error ?? "Active le journal de combat, puis entre dans le monde avec un personnage."}
+          title="Waiting for a character"
+          detail={payload?.error ?? "Turn on combat logging, then enter the world with a character."}
         />
       ) : null}
 
-      {live && payload.error && state.characterName ? <Notice title="Lecture du journal" detail={payload.error} /> : null}
+      {live && payload.error && state.characterName ? <Notice title="Combat log" detail={payload.error} /> : null}
 
       <section className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
         <div className="grid gap-5">
@@ -207,7 +250,7 @@ export function Dashboard() {
                 <GameIcon
                   key={largeName}
                   name={largeName}
-                  alt={state.discipline ?? state.style ?? "Style inconnu"}
+                  alt={disciplineLabel ?? styleLabel ?? "Unknown style"}
                   className="size-24 rounded-2xl bg-black/30 object-contain ring-1 ring-amber-200/20"
                 />
                 <GameIcon
@@ -219,52 +262,52 @@ export function Dashboard() {
               </div>
               <div className="min-w-0 space-y-1">
                 <p className="text-xs tracking-[0.18em] text-amber-200/70 uppercase">
-                  {state.inCombat ? "En combat" : state.dead ? "À terre" : state.characterName ? "En jeu" : "En attente"}
+                  {state.inCombat ? "In combat" : state.dead ? "Defeated" : state.characterName ? "In game" : "Waiting"}
                 </p>
-                <h2 className="truncate font-heading text-3xl">{state.characterName ?? "Aucun personnage"}</h2>
+                <h2 className="truncate font-heading text-3xl">{state.characterName ?? "No character yet"}</h2>
                 <p className="truncate text-sm text-muted-foreground">
-                  {[state.style, state.discipline, state.role ? ROLE_LABEL[state.role] : null].filter(Boolean).join(" · ") ||
-                    "Style et discipline dès la première ligne du journal"}
+                  {[styleLabel, disciplineLabel, state.role ? ROLE_LABEL[state.role] : null].filter(Boolean).join(" · ") ||
+                    "Combat style and discipline appear from the first log lines"}
                 </p>
                 <p className="truncate text-sm text-muted-foreground">
                   {[state.area, state.server, state.faction ? FACTION_LABEL[state.faction] : null].filter(Boolean).join(" · ") ||
-                    "Zone et serveur après l’entrée dans le monde"}
+                    "Area and server appear after you enter the world"}
                 </p>
               </div>
             </CardContent>
           </Card>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Fact label="Zone" value={state.area} />
-            <Fact label="Serveur" value={state.server} />
-            <Fact label="Difficulté" value={state.difficulty} />
-            <Fact label="Style de combat" value={state.style} icon={state.style ? styleIcon(state.style) : null} />
-            <Fact label="Discipline" value={state.discipline} icon={state.discipline ? largeName : null} />
-            <Fact label="Rôle" value={state.role ? ROLE_LABEL[state.role] : null} icon={state.role} />
-            <Fact label="Faction" value={state.faction ? FACTION_LABEL[state.faction] : null} empty="Pas encore confirmée" icon={state.faction} />
-            <Fact label="Histoire d’origine" value={state.origin} empty="Pas encore confirmée" />
-            <Fact label="Compagnon" value={state.companion} />
-            <Fact label="Cible" value={state.target} />
-            <Fact label="Points de vie" value={healthLabel(state)} />
+            <Fact label="Area" value={state.area} />
+            <Fact label="Server" value={state.server} />
+            <Fact label="Difficulty" value={state.difficulty} />
+            <Fact label="Combat style" value={styleLabel} icon={state.style ? styleIcon(state.style) : null} />
+            <Fact label="Discipline" value={disciplineLabel} icon={state.discipline ? largeName : null} />
+            <Fact label="Role" value={state.role ? ROLE_LABEL[state.role] : null} icon={state.role} />
+            <Fact label="Faction" value={state.faction ? FACTION_LABEL[state.faction] : null} empty="Not confirmed yet" icon={state.faction} />
+            <Fact label="Origin story" value={state.origin} empty="Not confirmed yet" />
+            <Fact label="Companion" value={state.companion} />
+            <Fact label="Target" value={state.target} />
+            <Fact label="Health" value={healthLabel(state)} />
           </div>
 
           <Card>
             <CardHeader>
               <CardTitle>Combat</CardTitle>
               <CardDescription>
-                {state.inCombat ? "Combat en cours" : state.fight.startedAt ? "Dernier combat" : "Aucun combat lu pour l’instant"}
+                {state.inCombat ? "Fight in progress" : state.fight.startedAt ? "Last fight" : "No fight read yet"}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-3">
               <Stat label="DPS" value={formatNumber(dps)} />
-              <Stat label="Soins / s" value={formatNumber(hps)} />
-              <Stat label="Dégâts" value={formatNumber(state.fight.damage)} />
-              <Stat label="Soins" value={formatNumber(state.fight.healing)} />
-              <Stat label="Dégâts reçus" value={formatNumber(state.fight.taken)} />
-              <Stat label="Plus gros coup" value={formatNumber(state.fight.biggestHit)} />
-              <Stat label="Critiques" value={state.fight.hits ? `${Math.round((state.fight.crits / state.fight.hits) * 100)} %` : "—"} />
-              <Stat label="Morts" value={String(state.deaths)} />
-              <Stat label="Dégâts de session" value={formatNumber(state.sessionDamage)} />
+              <Stat label="HPS" value={formatNumber(hps)} />
+              <Stat label="Damage" value={formatNumber(state.fight.damage)} />
+              <Stat label="Healing" value={formatNumber(state.fight.healing)} />
+              <Stat label="Damage taken" value={formatNumber(state.fight.taken)} />
+              <Stat label="Biggest hit" value={formatNumber(state.fight.biggestHit)} />
+              <Stat label="Critical hits" value={state.fight.hits ? `${Math.round((state.fight.crits / state.fight.hits) * 100)}%` : "—"} />
+              <Stat label="Deaths" value={String(state.deaths)} />
+              <Stat label="Session damage" value={formatNumber(state.sessionDamage)} />
             </CardContent>
           </Card>
         </div>
@@ -272,7 +315,7 @@ export function Dashboard() {
         <div className="grid gap-5">
           <Card className="bg-[#1e1f22] text-[#f2f3f5] ring-white/10">
             <CardHeader>
-              <CardDescription className="text-[#b5bac1]">Carte Discord</CardDescription>
+              <CardDescription className="text-[#b5bac1]">Discord card</CardDescription>
               <CardTitle className="text-[#f2f3f5]">Holocom</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -287,23 +330,23 @@ export function Dashboard() {
                   />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-sm text-[#b5bac1]">Joue à Holocom</p>
+                  <p className="truncate text-sm text-[#b5bac1]">Playing Holocom</p>
                   <p className="truncate font-medium" title={activity.details}>
                     {activity.details}
                   </p>
                   <p className="truncate text-sm text-[#dbdee1]" title={activity.state}>
                     {activity.state}
                   </p>
-                  <p className="text-sm text-[#b5bac1]">{elapsed(startedAt, now)} écoulées</p>
+                  <p className="text-sm text-[#b5bac1]">{elapsed(startedAt, now)} elapsed</p>
                 </div>
               </div>
               <dl className="grid gap-2 text-sm">
                 <div>
-                  <dt className="text-[#b5bac1]">Grande image</dt>
+                  <dt className="text-[#b5bac1]">Large image</dt>
                   <dd>{activity.largeText}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#b5bac1]">Petite image</dt>
+                  <dt className="text-[#b5bac1]">Small image</dt>
                   <dd>{activity.smallText || "—"}</dd>
                 </div>
               </dl>
@@ -313,37 +356,37 @@ export function Dashboard() {
           {live ? (
             <Card>
               <CardHeader>
-                <CardTitle>Jeu</CardTitle>
+                <CardTitle>Game</CardTitle>
                 <CardDescription>
-                  Holocom se lance avec SWTOR et se ferme quand le jeu se ferme. Il ne démarre pas avec Windows.
+                  Holocom starts with SWTOR and closes when the game closes. It does not start with Windows.
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3">
                 <Input
                   value={gamePath}
                   onChange={(event) => setGamePath(event.target.value)}
-                  placeholder={payload.gamePath ?? "Chemin de swtor.exe"}
-                  aria-label="Chemin de swtor.exe"
+                  placeholder={payload.gamePath ?? "Path to swtor.exe"}
+                  aria-label="Path to swtor.exe"
                 />
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Button type="button" onClick={() => void launchGame()}>
-                    Lancer SWTOR
+                    Launch SWTOR
                   </Button>
                   <Button type="button" variant="secondary" onClick={() => void saveGamePath()}>
-                    Enregistrer le chemin
+                    Save path
                   </Button>
                 </div>
                 {configMessage ? <p className="text-sm text-muted-foreground">{configMessage}</p> : null}
                 <p className="text-sm text-muted-foreground">
-                  {payload.logDir ? `Journal : ${payload.logDir}` : "Aucun dossier de journal trouvé."}
+                  {payload.logDir ? `Combat log: ${payload.logDir}` : "No combat log folder found."}
                 </p>
                 {payload.file ? <p className="truncate text-xs text-muted-foreground">{payload.file}</p> : null}
                 <p className="text-xs text-muted-foreground">
                   {update?.latest
                     ? update.updateAvailable
-                      ? `Version ${update.current}. La ${update.latest} s’installe au prochain lancement.`
-                      : `Version ${update.current}, à jour.`
-                    : "La mise à jour est vérifiée au lancement."}
+                      ? `Version ${update.current}. ${update.latest} can be installed from the banner above.`
+                      : `Version ${update.current} is up to date.`
+                    : "Holocom checks for updates at launch."}
                 </p>
               </CardContent>
             </Card>
@@ -351,7 +394,7 @@ export function Dashboard() {
 
           {payload?.mode === "demo" ? (
             <Button type="button" variant="secondary" onClick={() => setCursor(1)}>
-              Relancer la démonstration
+              Restart the demo
             </Button>
           ) : null}
         </div>

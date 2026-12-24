@@ -38,7 +38,7 @@ for (const steamRoot of [
 
 const game = candidates.find((candidate) => candidate && fs.existsSync(candidate));
 if (!game) {
-  console.error("SWTOR est introuvable. Indique le chemin de swtor.exe dans Holocom.");
+  console.error("SWTOR was not found. Set the path to swtor.exe in Holocom.");
   process.exit(1);
 }
 

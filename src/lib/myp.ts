@@ -22,7 +22,7 @@ export async function readMypIndex(file: string): Promise<Map<bigint, MypEntry>>
   try {
     const header = Buffer.alloc(28);
     await handle.read(header, 0, 28, 0);
-    if (header.readUInt32LE(0) !== MYP_MAGIC) throw new Error("Archive TOR invalide");
+    if (header.readUInt32LE(0) !== MYP_MAGIC) throw new Error("Invalid TOR archive");
     const version = header.readUInt32LE(4);
     let tableOffset = Number(header.readBigUInt64LE(12));
     const entries = new Map<bigint, MypEntry>();
@@ -70,7 +70,7 @@ export async function readMypFile(file: string, entry: MypEntry): Promise<Buffer
     const zstd = payload.length >= 4 && payload[0] === 0x28 && payload[1] === 0xb5 && payload[2] === 0x2f && payload[3] === 0xfd;
     if (zstd || entry.version >= 6) {
       if (zstd) {
-        if (!zstdDecompressSync) throw new Error("Cette version de Node ne lit pas les archives zstd");
+        if (!zstdDecompressSync) throw new Error("This version of Node cannot read zstd archives");
         return zstdDecompressSync(payload);
       }
     }

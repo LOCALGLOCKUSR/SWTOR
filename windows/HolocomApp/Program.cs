@@ -41,7 +41,7 @@ internal static class Program
         {
             Log.Write(error);
             MessageBox.Show(
-                "Holocom n'a pas pu démarrer.\r\n\r\n" + error.Message + "\r\n\r\nJournal : " + Log.Path,
+                "Holocom could not start.\r\n\r\n" + error.Message + "\r\n\r\nLog: " + Log.Path,
                 "Holocom",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
@@ -82,7 +82,7 @@ internal sealed class HolocomWindow : Form
         ForeColor = Color.FromArgb(232, 214, 170),
         BackColor = Color.FromArgb(12, 14, 22),
         Font = new Font("Segoe UI", 12f),
-        Text = "Holocom démarre…",
+        Text = "Holocom is starting…",
     };
     private readonly NotifyIcon tray = new();
     private readonly System.Windows.Forms.Timer watch = new() { Interval = 2000 };
@@ -107,14 +107,14 @@ internal sealed class HolocomWindow : Form
         tray.Visible = true;
         tray.DoubleClick += (_, _) => Reveal();
         tray.ContextMenuStrip = new ContextMenuStrip();
-        tray.ContextMenuStrip.Items.Add("Ouvrir Holocom", null, (_, _) => Reveal());
-        tray.ContextMenuStrip.Items.Add("Jouer à SWTOR", null, (_, _) => LaunchGame());
-        tray.ContextMenuStrip.Items.Add("Quitter", null, (_, _) => Quit());
+        tray.ContextMenuStrip.Items.Add("Open Holocom", null, (_, _) => Reveal());
+        tray.ContextMenuStrip.Items.Add("Play SWTOR", null, (_, _) => LaunchGame());
+        tray.ContextMenuStrip.Items.Add("Quit", null, (_, _) => Quit());
 
         watch.Tick += async (_, _) => await WatchServer();
         Shown += async (_, _) => await StartAsync();
         FormClosing += OnFormClosing;
-        Log.Write("Fenetre Holocom ouverte.");
+        Log.Write("Holocom window opened.");
     }
 
     private static Icon LoadIcon()
@@ -147,7 +147,7 @@ internal sealed class HolocomWindow : Form
         try
         {
             ShortcutRepair.Apply();
-            status.Text = "Holocom vérifie les mises à jour…";
+            status.Text = "Holocom is checking for updates…";
             if (await UpdateCheck.TryStart())
             {
                 allowClose = true;
@@ -155,7 +155,7 @@ internal sealed class HolocomWindow : Form
                 return;
             }
 
-            status.Text = "Holocom démarre…";
+            status.Text = "Holocom is starting…";
             await EnsureServer();
             await OpenView();
             watch.Start();
@@ -165,7 +165,7 @@ internal sealed class HolocomWindow : Form
         {
             Log.Write(error);
             status.Text = error.Message;
-            MessageBox.Show(this, error.Message + "\r\n\r\nJournal : " + Log.Path, "Holocom", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message + "\r\n\r\nLog: " + Log.Path, "Holocom", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -174,13 +174,13 @@ internal sealed class HolocomWindow : Form
         if (await ServerReady())
         {
             sawServer = true;
-            Log.Write("Le service Holocom repond deja.");
+            Log.Write("Holocom service is already responding.");
             return;
         }
 
         if (!File.Exists(Program.Node) || !File.Exists(System.IO.Path.Combine(Program.AppDir, "server.js")))
         {
-            throw new InvalidOperationException("L'installation de Holocom est incomplete. Relance Holocom-Setup.exe.");
+            throw new InvalidOperationException("This Holocom install is incomplete. Run Holocom-Setup.exe again.");
         }
 
         var start = new ProcessStartInfo(Program.Node, "server.js")
@@ -192,25 +192,25 @@ internal sealed class HolocomWindow : Form
         start.Environment["HOLOCOM_AUTO"] = "1";
         start.Environment["PORT"] = Program.Port.ToString();
         start.Environment["HOSTNAME"] = "127.0.0.1";
-        server = Process.Start(start) ?? throw new InvalidOperationException("Holocom n'a pas démarré.");
-        Log.Write("Service Holocom lance.");
+        server = Process.Start(start) ?? throw new InvalidOperationException("Holocom did not start.");
+        Log.Write("Holocom service started.");
 
         for (var attempt = 0; attempt < 60; attempt++)
         {
             if (server.HasExited)
             {
-                throw new InvalidOperationException("Le service Holocom s'est arrêté au démarrage. Relance Holocom-Setup.exe.");
+                throw new InvalidOperationException("The Holocom service stopped during startup. Run Holocom-Setup.exe again.");
             }
             if (await ServerReady())
             {
                 sawServer = true;
-                Log.Write("Service Holocom pret.");
+                Log.Write("Holocom service is ready.");
                 return;
             }
             await Task.Delay(500);
         }
 
-        throw new InvalidOperationException("Holocom n'a pas démarré. Relance Holocom-Setup.exe.");
+        throw new InvalidOperationException("Holocom did not start. Run Holocom-Setup.exe again.");
     }
 
     private async Task OpenView()
@@ -234,13 +234,13 @@ internal sealed class HolocomWindow : Form
             view.CoreWebView2.Navigate($"http://127.0.0.1:{Program.Port}/?app=1");
             status.Visible = false;
             view.BringToFront();
-            Log.Write("Fenetre Holocom prete.");
+            Log.Write("Holocom window is ready.");
         }
         catch (Exception error)
         {
             Log.Write(error);
             EdgeApp.Open();
-            status.Text = "Holocom est ouvert dans une fenêtre d’application.";
+            status.Text = "Holocom is open in an app window.";
         }
     }
 
@@ -249,7 +249,7 @@ internal sealed class HolocomWindow : Form
         if (!sawServer) return;
         if (server is { HasExited: true })
         {
-            Log.Write("Le service Holocom s'est arrêté.");
+            Log.Write("The Holocom service stopped.");
             allowClose = true;
             Quit();
             return;
@@ -263,7 +263,7 @@ internal sealed class HolocomWindow : Form
 
         missedChecks += 1;
         if (missedChecks < 8) return;
-        Log.Write("Le service Holocom ne repond plus.");
+        Log.Write("The Holocom service stopped responding.");
         allowClose = true;
         Quit();
     }
@@ -337,12 +337,12 @@ internal static class GameLaunch
             CreateNoWindow = true,
             RedirectStandardError = true,
         };
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("SWTOR n'a pas pu être lancé.");
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("SWTOR could not be launched.");
         var error = process.StandardError.ReadToEnd();
         process.WaitForExit(15000);
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "SWTOR est introuvable. Indique le chemin de swtor.exe dans Holocom." : error.Trim());
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "SWTOR was not found. Set the path to swtor.exe in Holocom." : error.Trim());
         }
     }
 }
@@ -357,7 +357,7 @@ internal static class EdgeApp
             System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft", "Edge", "Application", "msedge.exe"),
         };
         var edge = candidates.FirstOrDefault(File.Exists);
-        if (edge is null) throw new InvalidOperationException("Holocom a besoin de Microsoft Edge pour afficher la fenetre.");
+        if (edge is null) throw new InvalidOperationException("Holocom needs Microsoft Edge to show its window.");
         Process.Start(new ProcessStartInfo(edge, $"--app=http://127.0.0.1:{Program.Port}/?app=1 --window-size=1280,860")
         {
             UseShellExecute = false,
@@ -373,7 +373,7 @@ internal static class UpdateCheck
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Holocom", "0.6"));
+            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Holocom", "0.7"));
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using var response = await client.GetAsync("https://api.github.com/repos/LOCALGLOCKUSR/SWTOR/releases/latest");
             if (!response.IsSuccessStatusCode) return false;
@@ -443,7 +443,7 @@ internal static class UpdateCheck
             "  Get-Process -Name Holocom,node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like \"$Root*\" } | Stop-Process -Force -ErrorAction SilentlyContinue",
             "  if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }",
             "  Expand-Archive -Path $Zip -DestinationPath $Stage -Force",
-            "  if (-not (Test-Path (Join-Path $Stage 'Holocom.exe'))) { throw 'Archive Holocom incomplete.' }",
+            "  if (-not (Test-Path (Join-Path $Stage 'Holocom.exe'))) { throw 'Holocom archive is incomplete.' }",
             "  foreach ($name in @('app', 'runtime')) {",
             "    $target = Join-Path $Root $name",
             "    if (Test-Path $target) { Remove-Item $target -Recurse -Force }",
@@ -451,7 +451,7 @@ internal static class UpdateCheck
             "  Copy-Item -Path (Join-Path $Stage '*') -Destination $Root -Recurse -Force",
             "} catch {",
             "  $Log = Join-Path $env:LOCALAPPDATA 'Holocom\\holocom.log'",
-            "  Add-Content -Path $Log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' Mise a jour impossible : ' + $_.Exception.Message)",
+            "  Add-Content -Path $Log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' Update failed: ' + $_.Exception.Message)",
             "}",
             "$env:HOLOCOM_SKIP_UPDATE = '1'",
             $"Start-Process -FilePath (Join-Path $Root 'Holocom.exe') -ArgumentList '{relaunch}' -WorkingDirectory $Root",
@@ -468,9 +468,12 @@ internal static class ShortcutRepair
         {
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             WriteShortcut(System.IO.Path.Combine(desktop, "Holocom.lnk"), "");
-            var previous = System.IO.Path.Combine(desktop, "Jouer a SWTOR.lnk");
-            if (File.Exists(previous)) File.Delete(previous);
-            WriteShortcut(System.IO.Path.Combine(desktop, "Jouer à SWTOR.lnk"), "--play");
+            foreach (var oldName in new[] { "Jouer a SWTOR.lnk", "Jouer à SWTOR.lnk" })
+            {
+                var previous = System.IO.Path.Combine(desktop, oldName);
+                if (File.Exists(previous)) File.Delete(previous);
+            }
+            WriteShortcut(System.IO.Path.Combine(desktop, "Play SWTOR.lnk"), "--play");
         }
         catch (Exception error)
         {
@@ -488,7 +491,7 @@ internal static class ShortcutRepair
         shortcut.Arguments = arguments;
         shortcut.WorkingDirectory = Program.Root;
         shortcut.IconLocation = System.IO.Path.Combine(Program.Root, "Holocom.exe") + ",0";
-        shortcut.Description = arguments.Length == 0 ? "Ouvre Holocom" : "Lance SWTOR et Holocom";
+        shortcut.Description = arguments.Length == 0 ? "Open Holocom" : "Start SWTOR and Holocom";
         shortcut.Save();
     }
 }

@@ -182,7 +182,7 @@ export async function detectProcesses(): Promise<{ gameRunning: boolean; discord
       };
     }
   } catch (error) {
-    throw error instanceof Error ? error : new Error("Détection des processus impossible");
+    throw error instanceof Error ? error : new Error("Process detection failed");
   }
   const discordRunning = await processListed("discord");
   return { gameRunning: await processListed("swtor.exe"), discordRunning };

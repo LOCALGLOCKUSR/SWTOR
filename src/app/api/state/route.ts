@@ -9,7 +9,7 @@ export async function GET() {
     return Response.json({
       mode: "demo",
       lines: SAMPLE_LINES,
-      discord: { connected: false, detail: "Aperçu de démonstration" },
+      discord: { connected: false, detail: "Demo preview" },
     });
   }
 

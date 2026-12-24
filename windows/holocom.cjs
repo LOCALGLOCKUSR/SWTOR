@@ -7,7 +7,7 @@ const exe = path.join(ROOT, "Holocom.exe");
 const play = process.argv.includes("--play");
 
 if (!fs.existsSync(exe)) {
-  console.error("Holocom.exe est introuvable.");
+  console.error("Holocom.exe was not found.");
   process.exit(1);
 }
 

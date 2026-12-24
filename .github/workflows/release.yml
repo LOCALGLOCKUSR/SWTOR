@@ -39,8 +39,8 @@ jobs:
           Copy-Item -Recurse "public" "$stage/app/public"
           Copy-Item -Recurse "dist/holocom-app/*" $stage
           Get-ChildItem $stage -Recurse -Filter "*.pdb" | Remove-Item -Force
-          if (-not (Test-Path "$stage/Holocom.exe")) { throw "Holocom.exe est absent du paquet." }
-          if (-not (Test-Path "$stage/WebView2Loader.dll")) { throw "WebView2Loader.dll est absent du paquet." }
+          if (-not (Test-Path "$stage/Holocom.exe")) { throw "Holocom.exe is missing from the package." }
+          if (-not (Test-Path "$stage/WebView2Loader.dll")) { throw "WebView2Loader.dll is missing from the package." }
           Copy-Item "windows/holocom.ico" "$stage/holocom.ico"
           Copy-Item "windows/Holocom.cmd" "$stage/Holocom.cmd"
           Copy-Item "windows/Play-SWTOR.cmd" "$stage/Play-SWTOR.cmd"
@@ -66,7 +66,7 @@ jobs:
             "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
             "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
           ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) { throw "Inno Setup est introuvable." }
+          if (-not $iscc) { throw "Inno Setup was not found." }
           & $iscc "windows\holocom.iss"
       - uses: softprops/action-gh-release@v2
         with:
@@ -76,11 +76,11 @@ jobs:
             dist/Holocom-Setup.cmd
             dist/install.ps1
           body: |
-            Installeur Windows : télécharge `Holocom-Setup.exe` et lance-le.
+            Windows installer: download `Holocom-Setup.exe` and run it.
 
             ```powershell
             irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
             ```
 
-            Holocom s’ouvre dans sa propre fenêtre, démarre avec le jeu et se met à jour tout seul.
-            Licence : MIT. Les logos de SWTOR sont lus dans l’installation du jeu et ne sont pas redistribués.
+            Holocom opens in its own window, starts with the game, and can install a newer release from the in-app update banner.
+            License: MIT. SWTOR logos are read from the local game install and are not redistributed.

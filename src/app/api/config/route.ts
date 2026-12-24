@@ -26,10 +26,10 @@ export async function GET() {
 export async function POST(request: Request) {
   await connection();
   if (!liveEnabled()) {
-    return Response.json({ error: "La configuration locale est inactive en démonstration." }, { status: 403 });
+    return Response.json({ error: "Local settings are unavailable in the demo." }, { status: 403 });
   }
   if (!sameOrigin(request)) {
-    return Response.json({ error: "Requête refusée." }, { status: 403 });
+    return Response.json({ error: "Request refused." }, { status: 403 });
   }
 
   const body = (await request.json()) as { discordClientId?: string; gamePath?: string; logDir?: string };
@@ -39,17 +39,17 @@ export async function POST(request: Request) {
   if (body.discordClientId !== undefined) {
     const clientId = body.discordClientId.trim();
     if (!/^\d{17,20}$/.test(clientId)) {
-      return Response.json({ error: "L'identifiant Discord doit être un nombre de 17 à 20 chiffres." }, { status: 400 });
+      return Response.json({ error: "The Discord application ID must be 17 to 20 digits." }, { status: 400 });
     }
     next.discordClientId = clientId;
   }
   if (body.gamePath !== undefined) {
     const gamePath = body.gamePath.trim();
     if (!gamePath) {
-      return Response.json({ error: "Indique le chemin de swtor.exe." }, { status: 400 });
+      return Response.json({ error: "Enter the path to swtor.exe." }, { status: 400 });
     }
     if (!gamePath.toLowerCase().endsWith("swtor.exe")) {
-      return Response.json({ error: "Le chemin doit pointer vers swtor.exe." }, { status: 400 });
+      return Response.json({ error: "The path must point to swtor.exe." }, { status: 400 });
     }
     next.gamePath = gamePath;
   }

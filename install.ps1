@@ -16,34 +16,36 @@ function Write-HolocomShortcuts {
   $Desktop = [Environment]::GetFolderPath("Desktop")
   $Shell = New-Object -ComObject WScript.Shell
   $Icon = Join-Path $Root "Holocom.exe"
-  $Previous = Join-Path $Desktop "Jouer a SWTOR.lnk"
-  if (Test-Path $Previous) { Remove-Item $Previous -Force }
+  foreach ($name in @("Jouer a SWTOR.lnk", "Jouer à SWTOR.lnk")) {
+    $previous = Join-Path $Desktop $name
+    if (Test-Path $previous) { Remove-Item $previous -Force }
+  }
 
-  $Play = $Shell.CreateShortcut((Join-Path $Desktop "Jouer à SWTOR.lnk"))
+  $Play = $Shell.CreateShortcut((Join-Path $Desktop "Play SWTOR.lnk"))
   $Play.TargetPath = $Icon
   $Play.Arguments = "--play"
   $Play.WorkingDirectory = $Root
   $Play.IconLocation = "$Icon,0"
-  $Play.Description = "Lance SWTOR et Holocom"
+  $Play.Description = "Start SWTOR and Holocom"
   $Play.Save()
 
   $App = $Shell.CreateShortcut((Join-Path $Desktop "Holocom.lnk"))
   $App.TargetPath = $Icon
   $App.WorkingDirectory = $Root
   $App.IconLocation = "$Icon,0"
-  $App.Description = "Ouvre Holocom"
+  $App.Description = "Open Holocom"
   $App.Save()
 }
 
 function Install-FromZip {
   $Zip = Join-Path $env:TEMP "Holocom-Windows.zip"
   $Stage = Join-Path $env:TEMP "Holocom-install"
-  Write-Host "Téléchargement de Holocom..."
+  Write-Host "Downloading Holocom..."
   Invoke-WebRequest -Uri $ZipUrl -OutFile $Zip
   Stop-Holocom
   if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
   Expand-Archive -Path $Zip -DestinationPath $Stage -Force
-  if (-not (Test-Path (Join-Path $Stage "Holocom.exe"))) { throw "L'archive Holocom est incomplète." }
+  if (-not (Test-Path (Join-Path $Stage "Holocom.exe"))) { throw "The Holocom archive is incomplete." }
   New-Item -ItemType Directory -Force -Path $Root | Out-Null
   foreach ($name in @("app", "runtime")) {
     $target = Join-Path $Root $name
@@ -58,21 +60,21 @@ function Install-FromZip {
 
 $Setup = Join-Path $env:TEMP "Holocom-Setup.exe"
 try {
-  Write-Host "Téléchargement de l'installeur Holocom..."
+  Write-Host "Downloading the Holocom installer..."
   Invoke-WebRequest -Uri $SetupUrl -OutFile $Setup
   Stop-Holocom
   $Install = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES" -Wait -PassThru
-  if ($Install.ExitCode -ne 0) { throw "L'installeur Holocom a échoué." }
+  if ($Install.ExitCode -ne 0) { throw "The Holocom installer failed." }
 } catch {
   Install-FromZip
 }
 
 Write-Host ""
-Write-Host "Holocom est installé."
-Write-Host "Utilise le raccourci Jouer à SWTOR : le jeu et Holocom démarrent ensemble."
-Write-Host "Holocom se met à jour tout seul au lancement."
-Write-Host "Il se ferme quand le jeu se ferme, et il ne démarre pas avec Windows."
+Write-Host "Holocom is installed."
+Write-Host "Use the Play SWTOR shortcut: the game and Holocom start together."
+Write-Host "Holocom updates itself at launch, or from the update banner in the app."
+Write-Host "It closes when the game closes, and it does not start with Windows."
 $AppExe = Join-Path $Root "Holocom.exe"
-if (-not (Test-Path $AppExe)) { throw "Holocom.exe est introuvable après l'installation." }
+if (-not (Test-Path $AppExe)) { throw "Holocom.exe was not found after installation." }
 Write-HolocomShortcuts
 Start-Process $AppExe

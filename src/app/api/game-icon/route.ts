@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   }
   const name = params.get("name") ?? "";
   const png = await gameIconPng(name);
-  if (!png) return new Response("Icône du jeu introuvable", { status: 404 });
+  if (!png) return new Response("Game icon not found", { status: 404 });
   return new Response(new Uint8Array(png), {
     headers: {
       "content-type": "image/png",

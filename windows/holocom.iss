@@ -1,6 +1,6 @@
 #define AppVersion GetEnv("HOLOCOM_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.6.0"
+  #define AppVersion "0.7.0"
 #endif
 
 [Setup]
@@ -25,19 +25,25 @@ ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 
 [Languages]
-Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "..\dist\Holocom\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+Type: files; Name: "{userdesktop}\Jouer à SWTOR.lnk"
+Type: files; Name: "{userdesktop}\Jouer a SWTOR.lnk"
+Type: files; Name: "{group}\Jouer à SWTOR.lnk"
+Type: files; Name: "{group}\Jouer a SWTOR.lnk"
+
 [Icons]
-Name: "{userdesktop}\Jouer à SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Lance SWTOR et Holocom"
-Name: "{userdesktop}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Ouvre Holocom"
+Name: "{userdesktop}\Play SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Start SWTOR and Holocom"
+Name: "{userdesktop}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"; Comment: "Open Holocom"
 Name: "{group}\Holocom"; Filename: "{app}\Holocom.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
-Name: "{group}\Jouer à SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
+Name: "{group}\Play SWTOR"; Filename: "{app}\Holocom.exe"; Parameters: "--play"; WorkingDir: "{app}"; IconFilename: "{app}\Holocom.exe"
 
 [Run]
-Filename: "{app}\Holocom.exe"; Description: "Ouvrir Holocom"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Holocom.exe"; Description: "Open Holocom"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

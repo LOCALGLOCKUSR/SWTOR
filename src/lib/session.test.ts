@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { DISCIPLINES } from "./catalog";
+import { displayDiscipline, displayStyle } from "./labels";
 import { buildActivity } from "./presence";
 import { SAMPLE_LINES } from "./sample-log";
 import { applyLog, emptySession } from "./session";
@@ -20,7 +22,7 @@ test("sample log confirms identity, style, faction and fight stats", () => {
   assert.equal(state.discipline, "Folie");
   assert.equal(state.role, "dps");
   assert.equal(state.faction, "empire");
-  assert.equal(state.origin, "Inquisiteur Sith");
+  assert.equal(state.origin, "Sith Inquisitor");
   assert.equal(state.companion, "Khem Val");
   assert.equal(state.inCombat, false);
   assert.equal(state.target, null);
@@ -71,9 +73,21 @@ test("presence lines stay within Discord limits", () => {
   assert.ok(activity.details.length <= 128);
   assert.ok(activity.state.length <= 128);
   assert.match(activity.details, /DPS/);
-  assert.match(activity.state, /En combat/);
+  assert.match(activity.state, /In combat/);
   assert.match(activity.largeImage, /discipline-folie\.png$/);
   assert.match(activity.smallImage, /empire\.png$/);
   assert.ok(activity.largeImage.length <= 300);
   assert.ok(activity.smallImage.length <= 300);
+});
+
+test("combat style and discipline display in English", () => {
+  const state = applyLog(SAMPLE_LINES.slice(0, 4));
+  assert.equal(displayStyle(state.style), "Sorcerer");
+  assert.equal(displayDiscipline(state.discipline), "Madness");
+  for (const item of DISCIPLINES) {
+    assert.ok(displayStyle(item.style), item.style);
+    assert.ok(displayDiscipline(item.name), item.name);
+    assert.doesNotMatch(displayStyle(item.style) ?? "", /[àâäéèêëïîôùûüç]/i);
+    assert.doesNotMatch(displayDiscipline(item.name) ?? "", /[àâäéèêëïîôùûüç]/i);
+  }
 });
