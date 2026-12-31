@@ -15,7 +15,7 @@ export type Snapshot = {
   dps: number; hps: number; fightSeconds: number; styleLabel: string | null; disciplineLabel: string | null;
 };
 export type Config = {
-  gamePath?: string | null; logDir?: string | null; language?: string | null; sayShortcut: string; closeWithGame: boolean; discord: boolean; ready: boolean;
+  gamePath?: string | null; logDir?: string | null; language?: string | null; sayShortcut: string; closeWithGame: boolean; discord: boolean; loginSubmit: boolean; ready: boolean;
 };
 export type Entry = Omit<Fight, "startedAt"> & { ended: number; seconds: number; character: string | null; discipline: string | null; role: Role | null; area: string | null };
 export type Status = {
@@ -55,6 +55,9 @@ export const api = {
   project: () => call<void>("open_project"),
   checkUpdate: () => call<void>("check_update"),
   diagnostics: () => call<string>("diagnostics"),
+  hasPassword: () => call<boolean>("has_password"),
+  savePassword: (password: string) => call<void>("save_password", { password }),
+  forgetPassword: () => call<void>("forget_password"),
   quit: () => call<void>("quit_app"),
   trayTexts: (texts: string[]) => call<void>("tray_texts", { texts }),
 };

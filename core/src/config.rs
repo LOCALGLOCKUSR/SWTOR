@@ -16,6 +16,8 @@ pub struct Config {
     pub say_shortcut: String,
     pub close_with_game: bool,
     pub discord: bool,
+    /// Also press Enter after typing the saved password in the launcher.
+    pub login_submit: bool,
     /// The first-launch check was finished or skipped.
     pub ready: bool,
     /// Settings written by another version are kept.
@@ -32,6 +34,7 @@ impl Default for Config {
             say_shortcut: "Ctrl+Shift+Enter".into(),
             close_with_game: true,
             discord: true,
+            login_submit: false,
             ready: false,
             other: Default::default(),
         }

@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+#[cfg(windows)]
 use zeroize::Zeroizing;
 
 const FILE: &str = "login.dat";
@@ -64,6 +65,7 @@ pub fn forget_password(dir: &Path) -> io::Result<()> {
     }
 }
 
+#[cfg(windows)]
 fn load_password(dir: &Path) -> Option<Zeroizing<String>> {
     let clear = system::unprotect(&fs::read(dir.join(FILE)).ok()?).ok()?;
     std::str::from_utf8(&clear).ok().map(|text| Zeroizing::new(text.to_owned()))
@@ -147,8 +149,8 @@ mod system {
                 Accessibility::{CUIAutomation, IUIAutomation, IUIAutomationElement, TreeScope_Descendants, UIA_EditControlTypeId, UIA_IsPasswordPropertyId},
                 HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2},
                 Input::KeyboardAndMouse::{
-                    MapVirtualKeyW, SendInput, VkKeyScanW, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
-                    MAPVK_VK_TO_VSC, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEINPUT, MOUSE_EVENT_FLAGS, VIRTUAL_KEY, VK_A, VK_CONTROL, VK_MENU, VK_RETURN, VK_SHIFT,
+                    MapVirtualKeyW, SendInput, VkKeyScanW, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+                    MAPVK_VK_TO_VSC, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEINPUT, MOUSE_EVENT_FLAGS, VIRTUAL_KEY, VK_END, VK_HOME, VK_MENU, VK_RETURN, VK_SHIFT,
                 },
                 Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW},
                 WindowsAndMessaging::{
@@ -299,7 +301,9 @@ mod system {
     fn press(code: VIRTUAL_KEY, up: bool) -> INPUT {
         // SAFETY: a plain table lookup.
         let scan = unsafe { MapVirtualKeyW(u32::from(code.0), MAPVK_VK_TO_VSC) } as u16;
-        key(code, scan, if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) })
+        // Without this flag, Home and End are the keys of the number pad and Shift changes their meaning.
+        let kind = if code == VK_HOME || code == VK_END { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) };
+        key(code, scan, if up { kind | KEYEVENTF_KEYUP } else { kind })
     }
     fn mouse(flags: MOUSE_EVENT_FLAGS) -> INPUT {
         INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT { dwFlags: flags, ..Default::default() } } }
@@ -476,7 +480,14 @@ mod system {
         }
         let password = load_password(&job.data).ok_or(Failure::NoPassword)?;
         // Replaces what may already be in the field.
-        send(&[press(VK_CONTROL, false), press(VK_A, false), press(VK_A, true), press(VK_CONTROL, true)]);
+        send(&[
+            press(VK_HOME, false),
+            press(VK_HOME, true),
+            press(VK_SHIFT, false),
+            press(VK_END, false),
+            press(VK_END, true),
+            press(VK_SHIFT, true),
+        ]);
         type_text(window, &password)?;
         if job.submit && in_front(window) {
             send(&[press(VK_RETURN, false), press(VK_RETURN, true)]);

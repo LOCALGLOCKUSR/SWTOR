@@ -57,6 +57,7 @@ function App() {
     const timer = setTimeout(() => setNotice(null), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => listen<string>("notice", fail), [fail]);
   // One point per update while a fight lasts, at most two minutes.
   useEffect(() => {
     if (!snap?.state.inCombat) return;

@@ -247,6 +247,41 @@ function Folder({ label, found, chosen, field, t, save, fail }: Shared & { label
   );
 }
 
+function Password({ config, t, save, fail }: Shared) {
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [text, setText] = useState("");
+  const read = () => api.hasPassword().then(setSaved, fail);
+  useEffect(() => void read(), []);
+  return (
+    <Panel title={t("launcher")}>
+      <p>{t("launcherHelp")}</p>
+      <p className="mb-3 text-sm text-mist">{t("launcherSafety")}</p>
+      {saved ? (
+        <>
+          <div className="flex items-center justify-between gap-4 py-2">
+            {t("passwordSaved")}
+            <Button onClick={() => void api.forgetPassword().then(read, fail)}>{t("forget")}</Button>
+          </div>
+          <Switch label={t("loginSubmit")} on={config.loginSubmit} change={(loginSubmit) => void save({ loginSubmit })} />
+        </>
+      ) : saved === false ? (
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const password = text;
+            setText("");
+            if (password) void api.savePassword(password).then(read, fail);
+          }}
+        >
+          <input type="password" autoComplete="off" value={text} maxLength={128} onChange={(event) => setText(event.target.value)} placeholder={t("password")} aria-label={t("password")} className="field" />
+          <Button type="submit">{t("save")}</Button>
+        </form>
+      ) : null}
+    </Panel>
+  );
+}
+
 export function Settings(shared: Shared & { status: Status | null }) {
   const { snap, config, t, save, fail, status } = shared;
   const update = status?.update;
@@ -256,6 +291,7 @@ export function Settings(shared: Shared & { status: Status | null }) {
         <Folder {...shared} label={t("gameFolder")} found={snap.gamePath} chosen={Boolean(config.gamePath)} field="gamePath" />
         <Folder {...shared} label={t("logFolder")} found={snap.logDir} chosen={Boolean(config.logDir)} field="logDir" />
       </Panel>
+      <Password {...shared} />
       <Panel title="Holocom">
         <label className="flex items-center justify-between gap-4 py-2">
           {t("language")}

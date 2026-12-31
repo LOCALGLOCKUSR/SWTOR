@@ -206,10 +206,14 @@ pub fn find_log_dir() -> Option<PathBuf> {
     dirs.iter().rev().filter_map(|dir| Some((time(dir)?, dir))).max_by_key(|(time, _)| *time).map(|(_, dir)| dir.clone()).or_else(|| dirs.first().cloned())
 }
 
+pub fn is_steam(swtor: &Path) -> bool {
+    swtor.to_string_lossy().replace('/', r"\").to_lowercase().contains(r"\steamapps\common\")
+}
+
 /// SWTOR needs its launcher to sign in: Steam starts its own, other installs have launcher.exe.
 pub fn launch_targets(swtor: &Path) -> Vec<String> {
     let path = swtor.to_string_lossy().replace('/', r"\");
     let root = path.rsplitn(4, '\\').nth(3).unwrap_or_default();
     let launcher = format!(r"{root}\launcher.exe");
-    if path.to_lowercase().contains(r"\steamapps\common\") { vec![STEAM_URL.into(), launcher] } else { vec![launcher, path] }
+    if is_steam(swtor) { vec![STEAM_URL.into(), launcher] } else { vec![launcher, path] }
 }

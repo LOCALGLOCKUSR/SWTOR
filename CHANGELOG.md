@@ -8,6 +8,7 @@ Holocom is rebuilt from the ground up. It is about 20 times smaller to download.
 - New interface: Home, Combat, Stream and Settings, in English and French.
 - History of your last 500 fights.
 - OBS overlay included. Your own `overlay.html` still comes first.
+- Optional: Holocom can type your password in the SWTOR launcher.
 - Mini window that stays on top.
 - The reply shortcut can be changed.
 - First-launch check for the game, the combat log and Discord.

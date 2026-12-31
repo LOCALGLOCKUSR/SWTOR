@@ -16,6 +16,7 @@ Holocom reads the combat log that Star Wars: The Old Republic writes on your PC.
 - **Discord card**: character, discipline, area and server, then DPS or HPS in combat.
 - **Combat**: live DPS and HPS, and a history of your last 500 fights, kept on your PC.
 - **Stream**: an OBS overlay ready to use, and a reply bubble you open over the game with `Ctrl+Shift+Enter`.
+- **Launcher password** (optional): typed for you when you press **Play SWTOR**.
 - **Mini window**: your DPS in a small bar that stays on top.
 - English and French. Combat logs work in every game language.
 
@@ -38,6 +39,18 @@ irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
 **Coming from Holocom 0.8?** It updates itself to this version. Your settings and your `overlay.html` are kept.
 
 Updates are signed, download in the background and install when you quit Holocom, never while SWTOR is running.
+
+## Launcher password
+
+The SWTOR launcher never remembers your password. If you save it in **Settings → Launcher password**, Holocom types it when you press **Play SWTOR**.
+
+- Windows encrypts it for your account on this PC (DPAPI). It is not in the logs or the diagnostic, and it is deleted when you uninstall Holocom.
+- Holocom only types while the real `launcher.exe` of your game is in front, in a field that hides the text. If it finds none, it types nothing.
+- The launcher runs as administrator, so Windows may ask for your permission each time.
+- Your security key is not saved: keep typing that code yourself.
+- Anyone who can use your Windows session can sign in to SWTOR. Do not use this on a shared PC.
+
+This does not touch the game or its files, but it is not an official feature: use it at your own risk.
 
 ## OBS
 

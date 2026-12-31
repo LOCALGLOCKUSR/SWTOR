@@ -2,7 +2,8 @@ import type { Config, Entry, Snapshot, Status } from "./bridge";
 
 const params = new URLSearchParams(location.search);
 const empty = params.has("empty");
-let config: Config = { sayShortcut: "Ctrl+Shift+Enter", closeWithGame: true, discord: true, ready: !params.has("first"), language: params.get("lang") };
+let config: Config = { sayShortcut: "Ctrl+Shift+Enter", closeWithGame: true, discord: true, loginSubmit: false, ready: !params.has("first"), language: params.get("lang") };
+let password = false;
 const begin = Date.now();
 
 function snapshot(): Snapshot {
@@ -47,6 +48,9 @@ export async function call(command: string, args?: Record<string, unknown>): Pro
       serverError: empty ? "in use" : null, shortcutError: null, overlayUrl: "http://127.0.0.1:43187/overlay",
       update: { state: "disabled", version: null, percent: 0, error: null },
     } satisfies Status;
+    case "has_password": return password;
+    case "save_password": password = true; return null;
+    case "forget_password": password = false; return null;
     case "diagnostics": return "Holocom demo";
     case "say": return Boolean(String(args?.text).trim());
     case "icon": throw new Error("no game");

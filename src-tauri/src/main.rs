@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod handover;
+mod sign_in;
 mod updates;
 mod windows;
 
@@ -9,7 +10,7 @@ use holocom_core::{
     engine::{Engine, Signal, Snapshot},
     game,
     history::Entry,
-    journal,
+    journal, login,
     server, PORT, VERSION,
 };
 use serde::Serialize;
@@ -69,8 +70,15 @@ fn quit(app: &AppHandle) {
 
 fn start_game(app: &AppHandle) -> Result<(), String> {
     let swtor = app.state::<Engine>().game_path().ok_or("gameNotFound")?;
+    if login::has_password(app.state::<Engine>().dir()) && sign_in::start(app, &swtor) {
+        return Ok(());
+    }
+    open_game(app, &swtor)
+}
+
+fn open_game(app: &AppHandle, swtor: &Path) -> Result<(), String> {
     let opener = app.opener();
-    for target in game::launch_targets(&swtor) {
+    for target in game::launch_targets(swtor) {
         let opened = if target.starts_with("steam:") {
             opener.open_url(&target, None::<&str>)
         } else if Path::new(&target).is_file() {
@@ -171,6 +179,22 @@ fn close_say(app: AppHandle) {
     hide(&app, "say");
 }
 
+#[tauri::command]
+fn has_password(engine: State<Engine>) -> bool {
+    login::has_password(engine.dir())
+}
+
+/// The interface can write the password but never read it back.
+#[tauri::command]
+fn save_password(engine: State<Engine>, password: String) -> Result<(), String> {
+    login::save_password(engine.dir(), &password).map_err(|_| "passwordNotSaved".into())
+}
+
+#[tauri::command]
+fn forget_password(engine: State<Engine>) -> Result<(), String> {
+    login::forget_password(engine.dir()).map_err(|_| "failed".into())
+}
+
 /// Names of the tray menu, in the language of the interface.
 #[tauri::command]
 fn tray_texts(items: State<TrayItems>, texts: Vec<String>) {
@@ -216,6 +240,7 @@ fn diagnostics(app: AppHandle, engine: State<Engine>, status: State<Status>) -> 
         format!("Current log: {}, {} lines", path(&now.file), now.state.lines_read),
         format!("Log error: {}", now.error.as_deref().unwrap_or("none")),
         format!("Discord: {} ({})", if now.discord_running { "running" } else { "closed" }, now.discord.detail),
+        format!("Launcher password: {}", if login::has_password(engine.dir()) { "saved" } else { "none" }),
         format!("OBS server: {}", text(&status.server_error).unwrap_or_else(|| "ok".into())),
         format!("Shortcut: {}", text(&status.shortcut_error).unwrap_or_else(|| "ok".into())),
         format!("Update: {}", updates::view(&app).state),
@@ -296,6 +321,9 @@ fn serve(app: AppHandle) {
 }
 
 fn main() {
+    if let Some(code) = sign_in::helper() {
+        std::process::exit(code);
+    }
     let play = wants_to_play(&std::env::args().collect::<Vec<_>>());
     if handover::run(play) {
         return;
@@ -326,7 +354,7 @@ fn main() {
         .manage(Status::default())
         .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
-            snapshot, status, get_config, set_config, fights, clear_fights, icon, launch, pick_folder, say, close_say, mini, open_project, check_update, quit_app, tray_texts,
+            snapshot, status, get_config, set_config, fights, clear_fights, icon, launch, pick_folder, say, close_say, mini, open_project, check_update, quit_app, tray_texts, has_password, save_password, forget_password,
             diagnostics
         ])
         .on_window_event(|window, event| match event {

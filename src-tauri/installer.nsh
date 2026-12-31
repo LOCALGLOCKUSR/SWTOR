@@ -66,6 +66,8 @@
   ${If} $UpdateMode <> 1
     Delete "$DESKTOP\Play SWTOR.lnk"
     Delete "$SMPROGRAMS\Play SWTOR.lnk"
+    ; The saved launcher password never outlives Holocom.
+    Delete "$INSTDIR\login.dat"
     ${If} $DeleteAppDataCheckboxState = 1
       Delete "$INSTDIR\config.json"
       Delete "$INSTDIR\fights.json"
