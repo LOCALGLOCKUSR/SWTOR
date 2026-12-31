@@ -1,0 +1,802 @@
+{
+ "disciplines": [
+  {
+   "id": "2031339142381586",
+   "name": "Éclairs",
+   "style": "Sorcier",
+   "role": "dps",
+   "label": "Lightning",
+   "icon": "discipline-eclairs",
+   "source": "/resources/gfx/icons/sorc_lightning.dds",
+   "discordKey": "discipline-eclairs"
+  },
+  {
+   "id": "2031339142381584",
+   "name": "Folie",
+   "style": "Sorcier",
+   "role": "dps",
+   "label": "Madness",
+   "icon": "discipline-folie",
+   "source": "/resources/gfx/icons/sorc_madness.dds",
+   "discordKey": "discipline-folie"
+  },
+  {
+   "id": "2031339142381587",
+   "name": "Corruption",
+   "style": "Sorcier",
+   "role": "heal",
+   "label": "Corruption",
+   "icon": "discipline-corruption",
+   "source": "/resources/gfx/icons/sorc_corruption.dds",
+   "discordKey": "discipline-corruption"
+  },
+  {
+   "id": "2031339142381580",
+   "name": "Haine",
+   "style": "Assassin",
+   "role": "dps",
+   "label": "Hatred",
+   "icon": "discipline-haine",
+   "source": "/resources/gfx/icons/ass_hatred.dds",
+   "discordKey": "discipline-haine"
+  },
+  {
+   "id": "2031339142381582",
+   "name": "Obscurité",
+   "style": "Assassin",
+   "role": "tank",
+   "label": "Darkness",
+   "icon": "discipline-obscurite",
+   "source": "/resources/gfx/icons/ass_darkness.dds",
+   "discordKey": "discipline-obscurite"
+  },
+  {
+   "id": "2031339142381583",
+   "name": "Tromperie",
+   "style": "Assassin",
+   "role": "dps",
+   "label": "Deception",
+   "icon": "discipline-tromperie",
+   "source": "/resources/gfx/icons/ass_deception.dds",
+   "discordKey": "discipline-tromperie"
+  },
+  {
+   "id": "2031339142381576",
+   "name": "Vengeance",
+   "style": "Ravageur",
+   "role": "dps",
+   "label": "Vengeance",
+   "icon": "discipline-vengeance",
+   "source": "/resources/gfx/icons/jugg_vengeance.dds",
+   "discordKey": "discipline-vengeance"
+  },
+  {
+   "id": "2031339142381577",
+   "name": "Immortalité",
+   "style": "Ravageur",
+   "role": "tank",
+   "label": "Immortal",
+   "icon": "discipline-immortalite",
+   "source": "/resources/gfx/icons/jugg_immortal.dds",
+   "discordKey": "discipline-immortalite"
+  },
+  {
+   "id": "2031339142381578",
+   "name": "Rage",
+   "style": "Ravageur",
+   "role": "dps",
+   "label": "Rage",
+   "icon": "discipline-rage",
+   "source": "/resources/gfx/icons/jugg_rage.dds",
+   "discordKey": "discipline-rage"
+  },
+  {
+   "id": "2031339142381572",
+   "name": "Annihilation",
+   "style": "Maraudeur",
+   "role": "dps",
+   "label": "Annihilation",
+   "icon": "discipline-annihilation",
+   "source": "/resources/gfx/icons/mar_annihilation.dds",
+   "discordKey": "discipline-annihilation"
+  },
+  {
+   "id": "2031339142381573",
+   "name": "Carnage",
+   "style": "Maraudeur",
+   "role": "dps",
+   "label": "Carnage",
+   "icon": "discipline-carnage",
+   "source": "/resources/gfx/icons/mar_carnage.dds",
+   "discordKey": "discipline-carnage"
+  },
+  {
+   "id": "2031339142381574",
+   "name": "Fureur",
+   "style": "Maraudeur",
+   "role": "dps",
+   "label": "Fury",
+   "icon": "discipline-fureur",
+   "source": "/resources/gfx/icons/mar_fury.dds",
+   "discordKey": "discipline-fureur"
+  },
+  {
+   "id": "2031339142381601",
+   "name": "Arsenal",
+   "style": "Mercenaire",
+   "role": "dps",
+   "label": "Arsenal",
+   "icon": "discipline-arsenal",
+   "source": "/resources/gfx/icons/merc_arsenal.dds",
+   "discordKey": "discipline-arsenal"
+  },
+  {
+   "id": "2031339142381598",
+   "name": "Artillerie novatrice",
+   "style": "Mercenaire",
+   "role": "dps",
+   "label": "Innovative Ordnance",
+   "icon": "discipline-artillerie-novatrice",
+   "source": "/resources/gfx/icons/merc_innovative_ordnance.dds",
+   "discordKey": "discipline-artillerie-novatrice"
+  },
+  {
+   "id": "2031339142381600",
+   "name": "Garde du corps",
+   "style": "Mercenaire",
+   "role": "heal",
+   "label": "Bodyguard",
+   "icon": "discipline-garde-du-corps",
+   "source": "/resources/gfx/icons/merc_bodyguard.dds",
+   "discordKey": "discipline-garde-du-corps"
+  },
+  {
+   "id": "2031339142381604",
+   "name": "Technicien du bouclier",
+   "style": "Spécialiste",
+   "role": "tank",
+   "label": "Shield Tech",
+   "icon": "discipline-technicien-du-bouclier",
+   "source": "/resources/gfx/icons/power_shield_tech.dds",
+   "discordKey": "discipline-bouclier-tech"
+  },
+  {
+   "id": "2031339142381602",
+   "name": "Pyrotechnie",
+   "style": "Spécialiste",
+   "role": "dps",
+   "label": "Pyrotech",
+   "icon": "discipline-pyrotechnie",
+   "source": "/resources/gfx/icons/power_pyrotech.dds",
+   "discordKey": "discipline-pyrotechnie"
+  },
+  {
+   "id": "2031339142381605",
+   "name": "Prototype avancé",
+   "style": "Spécialiste",
+   "role": "dps",
+   "label": "Advanced Prototype",
+   "icon": "discipline-prototype-avance",
+   "source": "/resources/gfx/icons/power_advanced_prototype.dds",
+   "discordKey": "discipline-prototype-avance"
+  },
+  {
+   "id": "2031339142381595",
+   "name": "Dissimulation",
+   "style": "Agent secret",
+   "role": "dps",
+   "label": "Concealment",
+   "icon": "discipline-dissimulation",
+   "source": "/resources/gfx/icons/oper_concealment.dds",
+   "discordKey": "discipline-dissimulation"
+  },
+  {
+   "id": "2031339142381593",
+   "name": "Létalité",
+   "style": "Agent secret",
+   "role": "dps",
+   "label": "Lethality",
+   "icon": "discipline-letalite",
+   "source": "/resources/gfx/icons/oper_lethality.dds",
+   "discordKey": "discipline-letalite"
+  },
+  {
+   "id": "2031339142381596",
+   "name": "Médecine",
+   "style": "Agent secret",
+   "role": "heal",
+   "label": "Medicine",
+   "icon": "discipline-medecine",
+   "source": "/resources/gfx/icons/oper_medicine.dds",
+   "discordKey": "discipline-medecine"
+  },
+  {
+   "id": "2031339142381591",
+   "name": "Tir à distance",
+   "style": "Tireur d'élite",
+   "role": "dps",
+   "label": "Marksmanship",
+   "icon": "discipline-tir-a-distance",
+   "source": "/resources/gfx/icons/snip_marksmanship.dds",
+   "discordKey": "discipline-tir-a-distance"
+  },
+  {
+   "id": "2031339142381592",
+   "name": "Ingénierie",
+   "style": "Tireur d'élite",
+   "role": "dps",
+   "label": "Engineering",
+   "icon": "discipline-ingenierie",
+   "source": "/resources/gfx/icons/snip_engineering.dds",
+   "discordKey": "discipline-ingenierie"
+  },
+  {
+   "id": "2031339142381589",
+   "name": "Virulence",
+   "style": "Tireur d'élite",
+   "role": "dps",
+   "label": "Virulence",
+   "icon": "discipline-virulence",
+   "source": "/resources/gfx/icons/snip_virulence.dds",
+   "discordKey": "discipline-virulence"
+  },
+  {
+   "id": "2031339142381618",
+   "name": "Télékinésie",
+   "style": "Érudit",
+   "role": "dps",
+   "label": "Telekinetics",
+   "icon": "discipline-telekinesie",
+   "source": "/resources/gfx/icons/sage_telekinetics.dds",
+   "discordKey": "discipline-telekinesie"
+  },
+  {
+   "id": "2031339142381616",
+   "name": "Équilibre",
+   "style": "Érudit",
+   "role": "dps",
+   "label": "Balance",
+   "icon": "discipline-equilibre",
+   "source": "/resources/gfx/icons/sage_balance.dds",
+   "discordKey": "discipline-equilibre"
+  },
+  {
+   "id": "2031339142381619",
+   "name": "Protection",
+   "style": "Érudit",
+   "role": "heal",
+   "label": "Seer",
+   "icon": "discipline-protection",
+   "source": "/resources/gfx/icons/sage_seer.dds",
+   "discordKey": "discipline-protection"
+  },
+  {
+   "id": "2031339142381620",
+   "name": "Infiltration",
+   "style": "Ombre",
+   "role": "dps",
+   "label": "Infiltration",
+   "icon": "discipline-infiltration",
+   "source": "/resources/gfx/icons/shad_infiltration.dds",
+   "discordKey": "discipline-infiltration"
+  },
+  {
+   "id": "2031339142381622",
+   "name": "Combat cinétique",
+   "style": "Ombre",
+   "role": "tank",
+   "label": "Kinetic Combat",
+   "icon": "discipline-combat-cinetique",
+   "source": "/resources/gfx/icons/shad_kinetic_combat.dds",
+   "discordKey": "discipline-combat-cinetique"
+  },
+  {
+   "id": "2031339142381623",
+   "name": "Sérénité",
+   "style": "Ombre",
+   "role": "heal",
+   "label": "Serenity",
+   "icon": "discipline-serenite",
+   "source": "/resources/gfx/icons/shad_serenity.dds",
+   "discordKey": "discipline-serenite"
+  },
+  {
+   "id": "2031339142381607",
+   "name": "Focus",
+   "style": "Gardien",
+   "role": "dps",
+   "label": "Focus",
+   "icon": "discipline-focus",
+   "source": "/resources/gfx/icons/guard_focus.dds",
+   "discordKey": "discipline-focus"
+  },
+  {
+   "id": "2031339142381610",
+   "name": "Vigilance",
+   "style": "Gardien",
+   "role": "dps",
+   "label": "Vigilance",
+   "icon": "discipline-vigilance",
+   "source": "/resources/gfx/icons/guard_vigilance.dds",
+   "discordKey": "discipline-vigilance"
+  },
+  {
+   "id": "2031339142381609",
+   "name": "Défense",
+   "style": "Gardien",
+   "role": "tank",
+   "label": "Defense",
+   "icon": "discipline-defense",
+   "source": "/resources/gfx/icons/guard_defense.dds",
+   "discordKey": "discipline-defense"
+  },
+  {
+   "id": "2031339142381613",
+   "name": "Combat",
+   "style": "Sentinelle",
+   "role": "dps",
+   "label": "Combat",
+   "icon": "discipline-combat",
+   "source": "/resources/gfx/icons/sent_combat.dds",
+   "discordKey": "discipline-combat"
+  },
+  {
+   "id": "2031339142381614",
+   "name": "Surveillance",
+   "style": "Sentinelle",
+   "role": "dps",
+   "label": "Watchman",
+   "icon": "discipline-surveillance",
+   "source": "/resources/gfx/icons/sent_watchman.dds",
+   "discordKey": "discipline-surveillance"
+  },
+  {
+   "id": "2031339142381611",
+   "name": "Concentration",
+   "style": "Sentinelle",
+   "role": "dps",
+   "label": "Concentration",
+   "icon": "discipline-concentration",
+   "source": "/resources/gfx/icons/sent_concentration.dds",
+   "discordKey": "discipline-concentration"
+  },
+  {
+   "id": "2031339142381636",
+   "name": "Artillerie",
+   "style": "Commando",
+   "role": "dps",
+   "label": "Gunnery",
+   "icon": "discipline-artillerie",
+   "source": "/resources/gfx/icons/comm_gunnery.dds",
+   "discordKey": "discipline-artillerie"
+  },
+  {
+   "id": "2031339142381634",
+   "name": "Assaut",
+   "style": "Commando",
+   "role": "dps",
+   "label": "Assault Specialist",
+   "icon": "discipline-assaut",
+   "source": "/resources/gfx/icons/comm_assault_specialist.dds",
+   "discordKey": "discipline-assaut"
+  },
+  {
+   "id": "2031339142381637",
+   "name": "Médecine de guerre",
+   "style": "Commando",
+   "role": "heal",
+   "label": "Combat Medic",
+   "icon": "discipline-medecine-de-guerre",
+   "source": "/resources/gfx/icons/comm_combat_medic.dds",
+   "discordKey": "discipline-medecine-de-guerre"
+  },
+  {
+   "id": "2031339142381638",
+   "name": "Plasmatechnie",
+   "style": "Avant-garde",
+   "role": "dps",
+   "label": "Plasmatech",
+   "icon": "discipline-plasmatechnie",
+   "source": "/resources/gfx/icons/van_plasmatech.dds",
+   "discordKey": "discipline-plasmatechnie"
+  },
+  {
+   "id": "2031339142381641",
+   "name": "Maîtrise du bouclier",
+   "style": "Avant-garde",
+   "role": "tank",
+   "label": "Shield Specialist",
+   "icon": "discipline-maitrise-du-bouclier",
+   "source": "/resources/gfx/icons/van_shield_specialist.dds",
+   "discordKey": "discipline-maitrise-du-bouclier"
+  },
+  {
+   "id": "2031339142381640",
+   "name": "Tactique",
+   "style": "Avant-garde",
+   "role": "dps",
+   "label": "Tactics",
+   "icon": "discipline-tactique",
+   "source": "/resources/gfx/icons/van_tactics.dds",
+   "discordKey": "discipline-tactique"
+  },
+  {
+   "id": "2031339142381632",
+   "name": "Bagarre",
+   "style": "Malfrat",
+   "role": "dps",
+   "label": "Scrapper",
+   "icon": "discipline-bagarre",
+   "source": "/resources/gfx/icons/scound_scrapper.dds",
+   "discordKey": "discipline-bagarre"
+  },
+  {
+   "id": "2031339142381629",
+   "name": "Crapule",
+   "style": "Malfrat",
+   "role": "dps",
+   "label": "Ruffian",
+   "icon": "discipline-crapule",
+   "source": "/resources/gfx/icons/scound_ruffian.dds",
+   "discordKey": "discipline-crapule"
+  },
+  {
+   "id": "2031339142381631",
+   "name": "Chirurgie",
+   "style": "Malfrat",
+   "role": "heal",
+   "label": "Sawbones",
+   "icon": "discipline-chirurgie",
+   "source": "/resources/gfx/icons/scound_sawbones.dds",
+   "discordKey": "discipline-chirurgie"
+  },
+  {
+   "id": "2031339142381627",
+   "name": "Tir de précision",
+   "style": "Franc-tireur",
+   "role": "dps",
+   "label": "Sharpshooter",
+   "icon": "discipline-tir-de-precision",
+   "source": "/resources/gfx/icons/gun_sharpshooter.dds",
+   "discordKey": "discipline-tir-de-precision"
+  },
+  {
+   "id": "2031339142381628",
+   "name": "Sabotage",
+   "style": "Franc-tireur",
+   "role": "dps",
+   "label": "Saboteur",
+   "icon": "discipline-sabotage",
+   "source": "/resources/gfx/icons/gun_saboteur.dds",
+   "discordKey": "discipline-sabotage"
+  },
+  {
+   "id": "2031339142381625",
+   "name": "Combat déloyal",
+   "style": "Franc-tireur",
+   "role": "dps",
+   "label": "Dirty Fighting",
+   "icon": "discipline-combat-deloyal",
+   "source": "/resources/gfx/icons/gun_dirty_fighting.dds",
+   "discordKey": "discipline-combat-deloyal"
+  }
+ ],
+ "styles": [
+  {
+   "name": "Sorcier",
+   "label": "Sorcerer",
+   "icon": "sorcier",
+   "source": "/resources/gfx/icons/larger/cc_ico_sorcerer.dds"
+  },
+  {
+   "name": "Assassin",
+   "label": "Assassin",
+   "icon": "assassin",
+   "source": "/resources/gfx/icons/larger/cc_ico_assassin.dds"
+  },
+  {
+   "name": "Ravageur",
+   "label": "Juggernaut",
+   "icon": "ravageur",
+   "source": "/resources/gfx/icons/larger/cc_ico_juggernaut.dds"
+  },
+  {
+   "name": "Maraudeur",
+   "label": "Marauder",
+   "icon": "maraudeur",
+   "source": "/resources/gfx/icons/larger/cc_ico_marauder.dds"
+  },
+  {
+   "name": "Mercenaire",
+   "label": "Mercenary",
+   "icon": "mercenaire",
+   "source": "/resources/gfx/icons/larger/cc_ico_mercenary.dds"
+  },
+  {
+   "name": "Spécialiste",
+   "label": "Powertech",
+   "icon": "specialiste",
+   "source": "/resources/gfx/icons/larger/cc_ico_powertech.dds"
+  },
+  {
+   "name": "Agent secret",
+   "label": "Operative",
+   "icon": "agent-secret",
+   "source": "/resources/gfx/icons/larger/cc_ico_operative.dds"
+  },
+  {
+   "name": "Tireur d'élite",
+   "label": "Sniper",
+   "icon": "tireur-elite",
+   "source": "/resources/gfx/icons/larger/cc_ico_sniper.dds"
+  },
+  {
+   "name": "Érudit",
+   "label": "Sage",
+   "icon": "erudit",
+   "source": "/resources/gfx/icons/larger/cc_ico_sage.dds"
+  },
+  {
+   "name": "Ombre",
+   "label": "Shadow",
+   "icon": "ombre",
+   "source": "/resources/gfx/icons/larger/cc_ico_shadow.dds"
+  },
+  {
+   "name": "Gardien",
+   "label": "Guardian",
+   "icon": "gardien",
+   "source": "/resources/gfx/icons/larger/cc_ico_guardian.dds"
+  },
+  {
+   "name": "Sentinelle",
+   "label": "Sentinel",
+   "icon": "sentinelle",
+   "source": "/resources/gfx/icons/larger/cc_ico_sentinel.dds"
+  },
+  {
+   "name": "Commando",
+   "label": "Commando",
+   "icon": "commando",
+   "source": "/resources/gfx/icons/larger/cc_ico_commando.dds"
+  },
+  {
+   "name": "Avant-garde",
+   "label": "Vanguard",
+   "icon": "avant-garde",
+   "source": "/resources/gfx/icons/larger/cc_ico_vanguard.dds"
+  },
+  {
+   "name": "Malfrat",
+   "label": "Scoundrel",
+   "icon": "malfrat",
+   "source": "/resources/gfx/icons/larger/cc_ico_scoundrel.dds"
+  },
+  {
+   "name": "Franc-tireur",
+   "label": "Gunslinger",
+   "icon": "franc-tireur",
+   "source": "/resources/gfx/icons/larger/cc_ico_gunslinger.dds"
+  }
+ ],
+ "servers": {
+  "he3000": "Star Forge",
+  "he3001": "Satele Shan",
+  "he4000": "Darth Malgus",
+  "he4001": "Tulak Hord",
+  "he4002": "The Leviathan"
+ },
+ "areas": [
+  {
+   "names": [
+    "korriban"
+   ],
+   "faction": "empire"
+  },
+  {
+   "names": [
+    "hutta"
+   ],
+   "faction": "empire"
+  },
+  {
+   "names": [
+    "vaiken spacedock",
+    "spatiodock vaiken",
+    "vaiken-raumdock",
+    "imperial fleet",
+    "flotte impériale",
+    "flotte imperiale"
+   ],
+   "faction": "empire"
+  },
+  {
+   "names": [
+    "tython"
+   ],
+   "faction": "republic"
+  },
+  {
+   "names": [
+    "ord mantell"
+   ],
+   "faction": "republic"
+  },
+  {
+   "names": [
+    "carrick station",
+    "station carrick",
+    "republic fleet",
+    "flotte de la république",
+    "flotte de la republique"
+   ],
+   "faction": "republic"
+  }
+ ],
+ "companions": {
+  "t7-o1": {
+   "origin": "Jedi Knight",
+   "faction": "republic"
+  },
+  "kira carsen": {
+   "origin": "Jedi Knight",
+   "faction": "republic"
+  },
+  "doc": {
+   "origin": "Jedi Knight",
+   "faction": "republic"
+  },
+  "sergeant rusk": {
+   "origin": "Jedi Knight",
+   "faction": "republic"
+  },
+  "lord scourge": {
+   "origin": "Jedi Knight",
+   "faction": "republic"
+  },
+  "qyzen fess": {
+   "origin": "Jedi Consular",
+   "faction": "republic"
+  },
+  "tharan cedrax": {
+   "origin": "Jedi Consular",
+   "faction": "republic"
+  },
+  "zenith": {
+   "origin": "Jedi Consular",
+   "faction": "republic"
+  },
+  "nadia grell": {
+   "origin": "Jedi Consular",
+   "faction": "republic"
+  },
+  "felix iresso": {
+   "origin": "Jedi Consular",
+   "faction": "republic"
+  },
+  "holiday": {
+   "origin": "Jedi Consular",
+   "faction": "republic"
+  },
+  "aric jorgan": {
+   "origin": "Trooper",
+   "faction": "republic"
+  },
+  "elara dorne": {
+   "origin": "Trooper",
+   "faction": "republic"
+  },
+  "m1-4x": {
+   "origin": "Trooper",
+   "faction": "republic"
+  },
+  "tanno vik": {
+   "origin": "Trooper",
+   "faction": "republic"
+  },
+  "yuun": {
+   "origin": "Trooper",
+   "faction": "republic"
+  },
+  "corso riggs": {
+   "origin": "Smuggler",
+   "faction": "republic"
+  },
+  "bowdaar": {
+   "origin": "Smuggler",
+   "faction": "republic"
+  },
+  "risha": {
+   "origin": "Smuggler",
+   "faction": "republic"
+  },
+  "akaavi spar": {
+   "origin": "Smuggler",
+   "faction": "republic"
+  },
+  "guss tuno": {
+   "origin": "Smuggler",
+   "faction": "republic"
+  },
+  "vette": {
+   "origin": "Sith Warrior",
+   "faction": "empire"
+  },
+  "malavai quinn": {
+   "origin": "Sith Warrior",
+   "faction": "empire"
+  },
+  "jaesa willsaam": {
+   "origin": "Sith Warrior",
+   "faction": "empire"
+  },
+  "broonmark": {
+   "origin": "Sith Warrior",
+   "faction": "empire"
+  },
+  "pierce": {
+   "origin": "Sith Warrior",
+   "faction": "empire"
+  },
+  "khem val": {
+   "origin": "Sith Inquisitor",
+   "faction": "empire"
+  },
+  "andronikos revel": {
+   "origin": "Sith Inquisitor",
+   "faction": "empire"
+  },
+  "ashara zavros": {
+   "origin": "Sith Inquisitor",
+   "faction": "empire"
+  },
+  "talos drellik": {
+   "origin": "Sith Inquisitor",
+   "faction": "empire"
+  },
+  "xalek": {
+   "origin": "Sith Inquisitor",
+   "faction": "empire"
+  },
+  "mako": {
+   "origin": "Bounty Hunter",
+   "faction": "empire"
+  },
+  "gault rennow": {
+   "origin": "Bounty Hunter",
+   "faction": "empire"
+  },
+  "torian cadera": {
+   "origin": "Bounty Hunter",
+   "faction": "empire"
+  },
+  "blizz": {
+   "origin": "Bounty Hunter",
+   "faction": "empire"
+  },
+  "skadge": {
+   "origin": "Bounty Hunter",
+   "faction": "empire"
+  },
+  "kaliyo djannis": {
+   "origin": "Imperial Agent",
+   "faction": "empire"
+  },
+  "vector hyllus": {
+   "origin": "Imperial Agent",
+   "faction": "empire"
+  },
+  "doctor lokin": {
+   "origin": "Imperial Agent",
+   "faction": "empire"
+  },
+  "raina temple": {
+   "origin": "Imperial Agent",
+   "faction": "empire"
+  },
+  "scorpio": {
+   "origin": "Imperial Agent",
+   "faction": "empire"
+  }
+ }
+}

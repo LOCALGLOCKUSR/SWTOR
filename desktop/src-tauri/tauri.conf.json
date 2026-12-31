@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Holocom Beta",
+  "version": "0.9.0",
+  "identifier": "army.tacticool.holocom.beta",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://127.0.0.1:5183",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Holocom", "width": 1080, "height": 720, "minWidth": 820, "minHeight": 560, "center": true, "backgroundColor": "#0a1b2c" },
+      {
+        "label": "mini", "title": "Holocom mini", "url": "index.html#mini", "width": 330, "height": 60, "visible": false, "decorations": false,
+        "resizable": false, "alwaysOnTop": true, "skipTaskbar": true, "backgroundColor": "#0a1b2c"
+      },
+      {
+        "label": "say", "title": "Holocom reply", "url": "index.html#say", "width": 620, "height": 84, "visible": false, "decorations": false,
+        "resizable": false, "alwaysOnTop": true, "skipTaskbar": true, "center": true, "backgroundColor": "#0a1b2c"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; frame-src http://127.0.0.1:43187"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Holocom",
+    "shortDescription": "Discord presence, combat stats and stream tools for SWTOR",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico", "languages": ["English", "French"], "displayLanguageSelector": false }
+    }
+  },
+  "plugins": { "updater": { "pubkey": "", "endpoints": [], "windows": { "installMode": "passive" } } }
+}

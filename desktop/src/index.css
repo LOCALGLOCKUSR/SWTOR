@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #0a1b2c;
+  --color-hull: #10273d;
+  --color-seam: #21405a;
+  --color-ice: #f2fcff;
+  --color-mist: #a3bfd1;
+  --color-blue: #2fb4ee;
+  --color-gold: #e0b04a;
+  --color-alert: #ff8d7a;
+  --font-sans: "Barlow", "Segoe UI", sans-serif;
+  --font-dial: "Barlow Semi Condensed", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-night font-sans text-[15px] leading-normal text-ice; user-select: none; overflow: hidden; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+  ::selection { background: var(--color-blue); color: var(--color-night); }
+  * { scrollbar-color: var(--color-seam) transparent; scrollbar-width: thin; }
+}
+
+@utility hex { clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%); }
+@utility dial { @apply font-dial font-semibold tabular-nums; }
+@utility field { @apply h-10 w-full min-w-0 rounded-sm border border-seam bg-night px-3 text-ice placeholder:text-mist/70 select-text; }
+
+/* The logo settles like a hologram once, when Holocom opens. */
+@keyframes tune {
+  0% { opacity: 0; transform: translateX(-5px) skewX(-12deg); }
+  25% { opacity: .9; transform: translateX(4px); }
+  40% { opacity: .35; transform: translateX(-2px) skewX(6deg); }
+  60%, 100% { opacity: 1; transform: none; }
+}
+.tune { animation: tune .7s steps(7) both; }
+@media (prefers-reduced-motion: reduce) { .tune { animation: none; } }
