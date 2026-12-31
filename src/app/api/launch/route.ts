@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
 import { connection } from "next/server";
 import { findGamePath } from "@/lib/detect";
+import { launchGame } from "@/lib/launch";
 import { liveEnabled } from "@/lib/live";
 
 function sameOrigin(request: Request): boolean {
@@ -20,9 +20,13 @@ export async function POST(request: Request) {
 
   const gamePath = await findGamePath();
   if (!gamePath) {
-    return Response.json({ error: "SWTOR was not found. Set the path to swtor.exe." }, { status: 404 });
+    return Response.json({ error: "SWTOR was not found. Set its folder in Holocom." }, { status: 404 });
   }
 
-  spawn(gamePath, [], { detached: true, stdio: "ignore", windowsHide: true }).unref();
-  return Response.json({ launched: true, gamePath });
+  try {
+    const target = await launchGame(gamePath);
+    return Response.json({ launched: true, gamePath, target });
+  } catch {
+    return Response.json({ error: "Windows could not start SWTOR." }, { status: 500 });
+  }
 }

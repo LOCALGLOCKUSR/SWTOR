@@ -3,7 +3,7 @@ import { access, readdir, readFile, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { readConfig } from "./config";
+import { readConfig, writeConfig } from "./config";
 
 const execFileAsync = promisify(execFile);
 
@@ -61,34 +61,50 @@ export async function logDirCandidates(): Promise<string[]> {
   return [...candidates, ...steamRoots];
 }
 
-async function dirHasLogs(dir: string): Promise<number | null> {
+const LOG_NAME = /^combat_.*\.txt$/i;
+
+/** SWTOR names logs combat_YYYY-MM-DD_HH_MM_SS_ffffff.txt, so the last name is the newest file. */
+export async function newestLog(dir: string): Promise<string | null> {
+  const logs = (await readdir(/* turbopackIgnore: true */ dir)).filter((name) => LOG_NAME.test(name)).sort();
+  const last = logs.at(-1);
+  return last ? path.join(dir, last) : null;
+}
+
+async function newestLogTime(dir: string): Promise<number | null> {
   try {
-    const entries = await readdir(/* turbopackIgnore: true */ dir);
-    const logs = entries.filter((name) => /^combat_.*\.txt$/i.test(name));
-    if (!logs.length) return null;
-    const times = await Promise.all(
-      logs.map(async (name) => (await stat(/* turbopackIgnore: true */ path.join(dir, name))).mtimeMs),
-    );
-    return Math.max(...times);
+    const file = await newestLog(dir);
+    return file ? (await stat(/* turbopackIgnore: true */ file)).mtimeMs : null;
   } catch {
     return null;
   }
 }
 
+const LOG_DIR_CACHE_MS = 15_000;
+let logDirCheck: { at: number; value: DetectedPaths } | null = null;
+let gameCheck: { at: number; value: string | null } | null = null;
+
+export function forgetDetectedPaths(): void {
+  logDirCheck = null;
+  gameCheck = null;
+}
+
 export async function detectLogDir(): Promise<DetectedPaths> {
+  if (logDirCheck && Date.now() - logDirCheck.at < LOG_DIR_CACHE_MS) return logDirCheck.value;
+  const value = await scanLogDirs();
+  logDirCheck = { at: Date.now(), value };
+  return value;
+}
+
+async function scanLogDirs(): Promise<DetectedPaths> {
   const candidates = await logDirCandidates();
   let best: { dir: string; mtime: number } | null = null;
   for (const dir of candidates) {
-    const mtime = await dirHasLogs(dir);
+    const mtime = await newestLogTime(dir);
     if (mtime !== null && (!best || mtime > best.mtime)) best = { dir, mtime };
   }
   if (best) return { logDir: best.dir, candidates };
   for (const dir of candidates) {
-    try {
-      if ((await stat(/* turbopackIgnore: true */ dir)).isDirectory()) return { logDir: dir, candidates };
-    } catch {
-      // Try the next known folder.
-    }
+    if (await isDirectory(dir)) return { logDir: dir, candidates };
   }
   return { logDir: null, candidates };
 }
@@ -115,41 +131,8 @@ export function steamLibraryPaths(vdf: string): string[] {
   return [...vdf.matchAll(/"path"\s+"([^"]+)"/g)].map((match) => match[1].replace(/\\\\/g, "\\"));
 }
 
-async function steamGameCandidates(): Promise<string[]> {
-  if (process.platform !== "win32") return [];
-  const roots = [
-    "C:\\Program Files (x86)\\Steam\\steamapps\\libraryfolders.vdf",
-    "C:\\Program Files\\Steam\\steamapps\\libraryfolders.vdf",
-    "D:\\Steam\\steamapps\\libraryfolders.vdf",
-    "D:\\SteamLibrary\\steamapps\\libraryfolders.vdf",
-  ];
-  const relative = path.join(
-    "steamapps",
-    "common",
-    "Star Wars - The Old Republic",
-    "swtor",
-    "retailclient",
-    "swtor.exe",
-  );
-  const found: string[] = [];
-  for (const file of roots) {
-    try {
-      const vdf = await readFile(/* turbopackIgnore: true */ file, "utf8");
-      for (const library of steamLibraryPaths(vdf)) found.push(path.join(library, relative));
-    } catch {
-      // Steam is not installed in this default folder.
-    }
-  }
-  return found;
-}
-
-const GAME_CANDIDATES = [
-  "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
-  "C:\\Program Files\\Steam\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
-  "C:\\Program Files (x86)\\Electronic Arts\\BioWare\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
-  "C:\\Program Files\\Electronic Arts\\BioWare\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
-  "D:\\SteamLibrary\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
-];
+const GAME_FOLDERS = ["Star Wars - The Old Republic", "Star Wars-The Old Republic"];
+const RETAIL_EXE = ["swtor", "retailclient", "swtor.exe"];
 
 async function exists(file: string): Promise<boolean> {
   try {
@@ -160,16 +143,143 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
-export async function findGamePath(): Promise<string | null> {
-  const saved = (await readConfig()).gamePath?.trim();
-  if (saved && (await exists(saved))) return saved;
-  if (process.env.HOLOCOM_GAME_PATH && (await exists(process.env.HOLOCOM_GAME_PATH))) {
-    return process.env.HOLOCOM_GAME_PATH;
+export async function isDirectory(dir: string): Promise<boolean> {
+  try {
+    return (await stat(/* turbopackIgnore: true */ dir)).isDirectory();
+  } catch {
+    return false;
   }
-  for (const candidate of [...GAME_CANDIDATES, ...(await steamGameCandidates())]) {
+}
+
+/** Reads the values of one name from the output of `reg query`. */
+export function registryValues(output: string, name: string): string[] {
+  const values: string[] = [];
+  for (const line of output.split(/\r?\n/)) {
+    const match = line.match(/^\s+(.+?)\s+REG_(?:SZ|EXPAND_SZ)\s+(.+?)\s*$/);
+    if (match && match[1].toLowerCase() === name.toLowerCase()) values.push(match[2]);
+  }
+  return values;
+}
+
+async function regQuery(args: string[]): Promise<string> {
+  try {
+    const { stdout } = await execFileAsync("reg.exe", ["query", ...args], {
+      windowsHide: true,
+      timeout: 8000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return stdout;
+  } catch {
+    return ""; // The key does not exist on this PC.
+  }
+}
+
+async function steamRoots(): Promise<string[]> {
+  const [user, machine] = await Promise.all([
+    regQuery(["HKCU\\Software\\Valve\\Steam", "/v", "SteamPath"]),
+    regQuery(["HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam", "/v", "InstallPath"]),
+  ]);
+  return [
+    ...registryValues(user, "SteamPath"),
+    ...registryValues(machine, "InstallPath"),
+    "C:\\Program Files (x86)\\Steam",
+    "C:\\Program Files\\Steam",
+  ];
+}
+
+async function uninstallFolders(): Promise<string[]> {
+  const base = "Microsoft\\Windows\\CurrentVersion\\Uninstall";
+  const outputs = await Promise.all(
+    [`HKLM\\SOFTWARE\\WOW6432Node\\${base}`, `HKLM\\SOFTWARE\\${base}`, `HKCU\\SOFTWARE\\${base}`].map((key) =>
+      regQuery([key, "/s", "/v", "InstallLocation"]),
+    ),
+  );
+  return outputs
+    .flatMap((output) => registryValues(output, "InstallLocation"))
+    .map((folder) => folder.replace(/^"|"$/g, ""))
+    .filter((folder) => /old republic|swtor/i.test(folder));
+}
+
+async function runningGamePath(): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", "(Get-Process swtor -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
+      { windowsHide: true, timeout: 8000 },
+    );
+    return stdout.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Accepts swtor.exe, launcher.exe, or any folder of the install, and returns swtor.exe. */
+export async function resolveGamePath(input: string): Promise<string | null> {
+  const value = input.trim().replace(/^"|"$/g, "");
+  if (!value) return null;
+  if (/swtor\.exe$/i.test(value)) return (await exists(value)) ? value : null;
+  const folder = /\.exe$/i.test(value) ? path.dirname(value) : value;
+  for (const tail of [RETAIL_EXE, RETAIL_EXE.slice(1), RETAIL_EXE.slice(2)]) {
+    const candidate = path.join(folder, ...tail);
     if (await exists(candidate)) return candidate;
   }
   return null;
+}
+
+async function gameFolders(): Promise<string[]> {
+  const libraries: string[] = [];
+  for (const root of await steamRoots()) {
+    libraries.push(root);
+    try {
+      const vdf = await readFile(/* turbopackIgnore: true */ path.join(root, "steamapps", "libraryfolders.vdf"), "utf8");
+      libraries.push(...steamLibraryPaths(vdf));
+    } catch {
+      // Steam is not installed in this folder.
+    }
+  }
+  const drives = [..."CDEFGHIJKLMNOPQRSTUVWXYZ"].map((letter) => `${letter}:\\`);
+  for (const drive of drives) {
+    libraries.push(...["SteamLibrary", "Steam", "Games\\Steam", "Games\\SteamLibrary"].map((dir) => path.join(/* turbopackIgnore: true */ drive, dir)));
+  }
+  const parents = [
+    ...libraries.map((library) => path.join(library, "steamapps", "common")),
+    ...drives.flatMap((drive) =>
+      ["Program Files (x86)\\Electronic Arts\\BioWare", "Program Files\\Electronic Arts\\BioWare", "Games", ""].map((dir) =>
+        path.join(/* turbopackIgnore: true */ drive, dir),
+      ),
+    ),
+  ];
+  const folders = [
+    ...(await uninstallFolders()),
+    ...parents.flatMap((parent) => GAME_FOLDERS.map((name) => path.join(/* turbopackIgnore: true */ parent, name))),
+  ];
+  return [...new Set(folders)];
+}
+
+const GAME_RETRY_MS = 60_000;
+
+export async function findGamePath(gameRunning = false): Promise<string | null> {
+  const config = await readConfig();
+  for (const chosen of [config.gamePath, process.env.HOLOCOM_GAME_PATH]) {
+    const resolved = chosen ? await resolveGamePath(chosen) : null;
+    if (resolved) return resolved;
+  }
+  if (process.platform !== "win32") return null;
+  if (gameCheck?.value && (await exists(gameCheck.value))) return gameCheck.value;
+  if (gameCheck && !gameCheck.value && Date.now() - gameCheck.at < GAME_RETRY_MS) return null;
+
+  let value: string | null = null;
+  for (const folder of await gameFolders()) {
+    value = await resolveGamePath(folder);
+    if (value) break;
+  }
+  if (!value && gameRunning) {
+    value = await runningGamePath();
+    // Only found because the game is open: keep it for the next launch.
+    if (value) await writeConfig({ ...config, gamePath: value });
+  }
+  gameCheck = { at: Date.now(), value };
+  return value;
 }
 
 export async function detectProcesses(): Promise<{ gameRunning: boolean; discordRunning: boolean }> {

@@ -1,6 +1,6 @@
 #define AppVersion GetEnv("HOLOCOM_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.7.0"
+  #define AppVersion "0.8.1"
 #endif
 
 [Setup]
@@ -31,6 +31,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "..\dist\Holocom\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
+Type: filesandordirs; Name: "{app}\app"
+Type: files; Name: "{app}\launch-game.cjs"
+Type: files; Name: "{app}\updating.lock"
 Type: files; Name: "{userdesktop}\Jouer à SWTOR.lnk"
 Type: files; Name: "{userdesktop}\Jouer a SWTOR.lnk"
 Type: files; Name: "{group}\Jouer à SWTOR.lnk"
@@ -47,3 +50,14 @@ Filename: "{app}\Holocom.exe"; Description: "Open Holocom"; Flags: postinstall n
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
+
+[Code]
+// Holocom keeps running in the notification area, with its own node.exe, and would lock the files.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM Holocom.exe /T /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Code = 0 then Sleep(1000);
+  Result := '';
+end;

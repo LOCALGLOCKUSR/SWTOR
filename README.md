@@ -31,7 +31,7 @@ Holocom needs Microsoft Edge WebView2, which is already present on an up-to-date
 2. Open Discord.
 3. Start the game with **Play SWTOR**.
 
-If `swtor.exe` is not found, set its path in Holocom. Steam installs, including a library on another drive, and Electronic Arts installs are searched automatically.
+Holocom looks for SWTOR in Steam, in the Windows registry, and in the usual folders of every drive. If it is not found, paste the game folder in Holocom. Steam installs start through Steam, the others through the official launcher.
 
 Holocom starts with the game, not with Windows. Closing the window leaves it in the notification area. **Quit** stops it. It also closes when SWTOR closes.
 
@@ -40,6 +40,8 @@ Holocom starts with the game, not with Windows. Closing the window leaves it in 
 At launch, Holocom checks the latest release on GitHub. If a newer version exists, it downloads that version, replaces the app, and starts again. The game path is kept.
 
 If Holocom is already open when a newer release appears, a banner in the window shows the update. **Update now** downloads and installs it. You do not need to run Holocom-Setup.exe again for a normal update.
+
+The download is checked against the SHA-256 published with the release. The installed version is only moved aside, and it comes back if the update fails.
 
 If GitHub cannot be reached, Holocom starts the version that is already installed.
 
