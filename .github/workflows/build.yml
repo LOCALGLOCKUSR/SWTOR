@@ -15,6 +15,22 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
+  update-key:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ./scripts/check-update-key.sh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          HOLOCOM_UPDATE_KEY: ${{ vars.HOLOCOM_UPDATE_KEY }}
+
   windows:
     runs-on: windows-latest
     env:
@@ -30,15 +46,12 @@ jobs:
       - run: npm run build
       - run: npm run lint
       - run: cargo test --locked -p holocom-core
-      - name: Check the tag and the update key
+      - name: Check the tag
         if: github.ref_type == 'tag'
         shell: pwsh
-        env:
-          PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME but the code is v$version." }
-          if (-not $env:PRIVATE_KEY -or -not $env:HOLOCOM_UPDATE_KEY) { throw "The update key is missing. See docs/release.md." }
       - name: Build
         if: github.ref_type != 'tag'
         run: npx tauri build
@@ -60,7 +73,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: windows
+    needs: [update-key, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
