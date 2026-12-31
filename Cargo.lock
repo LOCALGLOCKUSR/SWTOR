@@ -1500,7 +1500,9 @@ dependencies = [
  "texpresso",
  "tiny_http",
  "ureq",
+ "windows",
  "winreg",
+ "zeroize",
 ]
 
 [[package]]

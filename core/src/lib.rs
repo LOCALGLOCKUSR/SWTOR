@@ -8,6 +8,7 @@ pub mod game;
 pub mod history;
 pub mod icons;
 pub mod journal;
+pub mod login;
 pub mod parser;
 pub mod presence;
 pub mod say;
