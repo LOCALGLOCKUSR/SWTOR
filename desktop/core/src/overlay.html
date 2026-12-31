@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Holocom overlay</title>
+<style>
+  :root { --blue: #2fb4ee; --gold: #e0b04a; --text: #f2fcff; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 500 16px/1.35 "Segoe UI", system-ui, sans-serif; color: var(--text); padding: 24px; overflow: hidden; }
+  .panel { background: rgb(10 27 44 / 86%); border-left: 3px solid var(--blue); padding: 12px 18px; width: max-content; min-width: 280px; max-width: 460px; }
+  #card { transition: opacity .4s; }
+  #card.off { opacity: 0; }
+  #name { font-size: 20px; font-weight: 600; }
+  #place { color: #a9c4d6; font-size: 14px; }
+  #fight { display: flex; gap: 22px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  #fight b { display: block; font-size: 26px; line-height: 1.1; }
+  #fight span { color: #a9c4d6; font-size: 12px; }
+  #fight[hidden] { display: none; }
+  #bubble { border-color: var(--gold); margin-top: 14px; opacity: 0; transform: translateX(-12px); transition: opacity .25s, transform .25s; overflow-wrap: anywhere; }
+  #bubble.on { opacity: 1; transform: none; }
+  #to { color: var(--gold); }
+</style>
+<div id="card" class="panel off">
+  <div id="name"></div><div id="place"></div>
+  <div id="fight" hidden><div><b id="main"></b><span id="unit"></span></div><div><b id="time"></b><span>time</span></div></div>
+</div>
+<div id="bubble" class="panel"><span id="to"></span><span id="text"></span></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  const get = async (url) => (await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(1500) })).json();
+  const join = (...parts) => parts.filter(Boolean).join(" · ");
+  async function state() {
+    try {
+      const data = await get("/api/state"), s = data.state;
+      el("card").classList.toggle("off", !data.gameRunning || !s.characterName);
+      el("name").textContent = s.characterName ?? "";
+      el("place").textContent = join(data.styleLabel, data.disciplineLabel, s.area);
+      el("fight").hidden = !s.inCombat;
+      const heal = s.role === "heal", t = Math.floor(data.fightSeconds);
+      el("main").textContent = (heal ? data.hps : data.dps).toLocaleString("en-US");
+      el("unit").textContent = heal ? "HPS" : "DPS";
+      el("time").textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    } catch { el("card").classList.add("off"); }
+  }
+  async function say() {
+    try {
+      const { bubble } = await get("/api/say");
+      el("bubble").classList.toggle("on", Boolean(bubble));
+      if (bubble) { el("to").textContent = bubble.to ? `@${bubble.to} ` : ""; el("text").textContent = bubble.text; }
+    } catch { el("bubble").classList.remove("on"); }
+  }
+  const loop = async (run, ms) => { await run(); setTimeout(loop, ms, run, ms); };
+  loop(state, 700); loop(say, 400);
+</script>
+</html>
