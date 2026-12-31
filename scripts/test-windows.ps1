@@ -73,7 +73,10 @@ Assert ($none.ExitCode -eq 10) 'nothing happens without a saved password'
 $clear = [Text.Encoding]::UTF8.GetBytes('Test!Password_42')
 $purpose = [Text.Encoding]::UTF8.GetBytes('Holocom SWTOR launcher')
 [IO.File]::WriteAllBytes("$folder/login.dat", [Security.Cryptography.ProtectedData]::Protect($clear, $purpose, 'CurrentUser'))
-$fill = Start-Process $exe -ArgumentList '--fill-password', '--open-launcher', "`"$swtor`"" -Wait -PassThru
+# Not -Wait: it would also wait for the launcher, which stays open.
+$fill = Start-Process $exe -ArgumentList '--fill-password', '--open-launcher', "`"$swtor`"" -PassThru
+$null = $fill.Handle # Keeps the exit code readable.
+if (-not $fill.WaitForExit(60000)) { throw 'FAILED: the password helper did not finish.' }
 Start-Sleep -Seconds 1
 Get-Process launcher -ErrorAction SilentlyContinue | Stop-Process -Force
 Assert ($fill.ExitCode -eq 0) "password typed (exit code $($fill.ExitCode))"
