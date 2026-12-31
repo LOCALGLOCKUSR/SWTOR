@@ -169,14 +169,13 @@ def save(name: str, kind: str, accent: str, fill: str, caption: str | None = Non
 
 
 def main() -> None:
-    # holocom.png, unknown.png and windows/holocom.ico are exported from brand/holocom.svg.
+    # unknown.png, idle.png and src-tauri/icons come from public/logo.svg.
     save("republic", "republic", "#60a5fa", "#071428")
     save("empire", "empire", "#ef4444", "#2a0d0d")
     save("tank", "shield", "#94a3b8", "#111827")
     save("heal", "staff", "#4ade80", "#052e16")
     save("dps", "saber", "#fbbf24", "#2a1c06")
     save("combat", "crosshair", "#f87171", "#2a0d0d")
-    save("idle", "holocom", "#4ade80", "#052e16")
     save("dead", "crescent", "#fca5a5", "#2a0d0d")
     for name, (kind, accent, fill) in STYLES.items():
         save(name, kind, accent, fill, name.replace("-", " ").title())
