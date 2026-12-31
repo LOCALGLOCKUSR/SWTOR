@@ -11,7 +11,8 @@ using System.Windows.Forms;
 static class Launcher {
     [STAThread]
     static void Main(string[] args) {
-        string report = args[0], mode = args[1];
+        string report = args.Length > 0 ? args[0] : Path.Combine(Application.StartupPath, "report.txt");
+        string mode = args.Length > 1 ? args[1] : "login";
         int enters = 0;
         var form = new Form { Text = "SWTOR launcher stand-in", ClientSize = new Size(1000, 640), StartPosition = FormStartPosition.CenterScreen };
         var name = new TextBox { Left = 40, Top = 250, Width = 220 };

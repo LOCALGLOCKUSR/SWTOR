@@ -102,12 +102,8 @@ pub fn run_as_admin(program: &Path, arguments: &str) -> io::Result<u32> {
 mod system {
     use super::{Failure, SignIn};
     use std::{io, path::Path};
-    use zeroize::Zeroizing;
 
     pub fn protect(_: &[u8]) -> io::Result<Vec<u8>> {
-        Err(io::ErrorKind::Unsupported.into())
-    }
-    pub fn unprotect(_: &[u8]) -> io::Result<Zeroizing<Vec<u8>>> {
         Err(io::ErrorKind::Unsupported.into())
     }
     pub fn sign_in(_: &SignIn) -> Result<(), Failure> {

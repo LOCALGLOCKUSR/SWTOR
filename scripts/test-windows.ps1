@@ -61,12 +61,32 @@ $overlay = Invoke-WebRequest http://127.0.0.1:43187/overlay -UseBasicParsing
 Assert ($overlay.Content -match 'Holocom overlay') 'included overlay served'
 Assert (-not (Select-String -Path "$folder/holocom.log" -Pattern 'Crash|could not start' -Quiet)) 'no crash in the journal'
 
+Write-Host '--- launcher password'
+# A folder like the one of the game, with the stand-in launcher.
+$game = Join-Path $env:RUNNER_TEMP 'Star Wars - The Old Republic'
+New-Item -ItemType Directory -Force "$game/swtor/retailclient" | Out-Null
+Set-Content "$game/swtor/retailclient/swtor.exe" ''
+Copy-Item $env:HOLOCOM_FAKE_LAUNCHER "$game/launcher.exe"
+$swtor = "$game\swtor\retailclient\swtor.exe"
+$none = Start-Process $exe -ArgumentList '--fill-password', "`"$swtor`"" -Wait -PassThru
+Assert ($none.ExitCode -eq 10) 'nothing happens without a saved password'
+$clear = [Text.Encoding]::UTF8.GetBytes('Test!Password_42')
+$purpose = [Text.Encoding]::UTF8.GetBytes('Holocom SWTOR launcher')
+[IO.File]::WriteAllBytes("$folder/login.dat", [Security.Cryptography.ProtectedData]::Protect($clear, $purpose, 'CurrentUser'))
+$fill = Start-Process $exe -ArgumentList '--fill-password', '--open-launcher', "`"$swtor`"" -Wait -PassThru
+Start-Sleep -Seconds 1
+Get-Process launcher -ErrorAction SilentlyContinue | Stop-Process -Force
+Assert ($fill.ExitCode -eq 0) "password typed (exit code $($fill.ExitCode))"
+Assert ((Get-Content "$game/report.txt" -Raw).Replace("`r", '') -eq "name=`npassword=Test!Password_42`nenter=0`n") 'only the password field was filled'
+Assert (-not (Select-String -Path "$folder/holocom.log" -Pattern 'Test!Password' -Quiet)) 'password not in the journal'
+
 Write-Host '--- same version installed again over a running Holocom'
 Start-Process $setup -ArgumentList '/S', '/UPDATE' -Wait
 Start-Sleep -Seconds 2
 Assert (-not (Get-Process holocom -ErrorAction SilentlyContinue)) 'an update does not reopen Holocom'
 Remove-Holocom
 Assert (-not (Test-Path $exe)) 'program removed'
+Assert (-not (Test-Path "$folder/login.dat")) 'saved password removed'
 Assert (-not (Test-Path $newKey)) 'no longer listed in Windows settings'
 Assert (-not (Test-Path "$desktop/Play SWTOR.lnk")) 'shortcuts removed'
 if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
