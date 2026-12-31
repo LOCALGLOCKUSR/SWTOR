@@ -10,7 +10,7 @@ function snapshot(): Snapshot {
   const dps = Math.round(18400 + Math.sin(seconds / 3) * 2600 + Math.sin(seconds * 1.7) * 700);
   const damage = Math.round(dps * seconds);
   return {
-    version: "0.9.0", error: empty ? "noLogFolder" : null, gameRunning: !empty, discordRunning: !empty,
+    version: "1.0.0", error: empty ? "noLogFolder" : null, gameRunning: !empty, discordRunning: !empty,
     logDir: empty ? null : "C:\\Users\\player\\Documents\\Star Wars - The Old Republic\\CombatLogs",
     gamePath: empty ? null : "D:\\SteamLibrary\\steamapps\\common\\Star Wars - The Old Republic\\swtor\\retailclient\\swtor.exe",
     discord: { connected: !empty, detail: empty ? "waiting" : "sent" },
