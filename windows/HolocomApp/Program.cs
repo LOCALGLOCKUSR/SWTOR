@@ -86,6 +86,8 @@ internal sealed class HolocomWindow : Form
     };
     private readonly NotifyIcon tray = new();
     private readonly System.Windows.Forms.Timer watch = new() { Interval = 2000 };
+    private readonly SayWindow say = new();
+    private const int SayHotkey = 1;
     private Process? server;
     private bool allowClose;
     private bool sawServer;
@@ -109,12 +111,39 @@ internal sealed class HolocomWindow : Form
         tray.ContextMenuStrip = new ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("Open Holocom", null, (_, _) => Reveal());
         tray.ContextMenuStrip.Items.Add("Play SWTOR", null, (_, _) => LaunchGame());
+        tray.ContextMenuStrip.Items.Add("Write a stream bubble (Ctrl+Shift+Enter)", null, (_, _) => say.Open());
         tray.ContextMenuStrip.Items.Add("Quit", null, (_, _) => Quit());
 
         watch.Tick += async (_, _) => await WatchServer();
         Shown += async (_, _) => await StartAsync();
         FormClosing += OnFormClosing;
         Log.Write("Holocom window opened.");
+    }
+
+    protected override void OnHandleCreated(EventArgs args)
+    {
+        base.OnHandleCreated(args);
+        // Ctrl + Shift + Enter, without auto-repeat.
+        if (!Native.RegisterHotKey(Handle, SayHotkey, 0x0002 | 0x0004 | 0x4000, (uint)Keys.Enter))
+        {
+            Log.Write("Ctrl+Shift+Enter is already used by another program.");
+        }
+    }
+
+    protected override void OnHandleDestroyed(EventArgs args)
+    {
+        Native.UnregisterHotKey(Handle, SayHotkey);
+        base.OnHandleDestroyed(args);
+    }
+
+    protected override void WndProc(ref Message message)
+    {
+        if (message.Msg == 0x0312 && message.WParam == SayHotkey)
+        {
+            say.Open();
+            return;
+        }
+        base.WndProc(ref message);
     }
 
     private static Icon LoadIcon()
@@ -505,6 +534,12 @@ internal static class Native
         ShowWindow(handle, 9);
         SetForegroundWindow(handle);
     }
+
+    [DllImport("user32.dll")]
+    public static extern bool RegisterHotKey(IntPtr handle, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    public static extern bool UnregisterHotKey(IntPtr handle, int id);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string? className, string windowName);
