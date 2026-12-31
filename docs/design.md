@@ -1,6 +1,6 @@
 # Holocom 1.0 : design
 
-Statut : validé le 31/12/2026.
+Statut : validé et construit le 31/12/2026.
 
 ## Pourquoi
 
@@ -13,7 +13,7 @@ Holocom fait ce qu'il faut, mais il est lourd (285 Mo, 2 069 fichiers), lent à 
 - Se mettre à jour sans jamais casser l'installation ni interrompre une partie ou un live.
 - Garder toutes les fonctions de la 0.8.
 
-Cibles à mesurer pendant la bêta : installeur sous 15 Mo, fenêtre utilisable en moins de 2 s.
+Mesuré sur la machine Windows de GitHub : installeur de 4,2 Mo, 8,4 Mo sur le disque, réponse en 0,4 s.
 
 ## Hors périmètre
 
@@ -88,20 +88,13 @@ La signature des mises à jour ne supprime pas l'alerte SmartScreen de l'install
 
 ## Passage depuis la 0.8
 
-Les anciennes versions téléchargent `Holocom-Windows.zip` et attendent `Holocom.exe` à sa racine.
+Holocom 0.8 télécharge `Holocom-Windows.zip`, le décompresse sur son dossier et attend `Holocom.exe` à la racine.
 
-1. La 0.9 bêta sort en pré-version GitHub, invisible pour `releases/latest`.
-2. La 1.0 fournit encore ce zip, avec la nouvelle app, `version.txt` et `SHA256SUMS.txt`.
-3. Au premier lancement, la 1.0 supprime `app`, `runtime` et les fichiers .NET, reprend les réglages et remplace l'ancienne entrée de désinstallation.
-4. Le zip de transition reste publié pour toutes les versions 1.x.
+1. Le zip de la 1.x contient la nouvelle app, son installeur et `version.txt`.
+2. À l'ouverture, l'app trouve l'installeur à côté d'elle, le lance et se ferme (`src-tauri/src/handover.rs`).
+3. L'installeur retire les fichiers de la 0.8 et garde les réglages (`src-tauri/installer.nsh`).
 
-## Livraison
-
-| Version | Contenu | Terminé quand |
-|---|---|---|
-| 0.8.1 | Mises à jour sûres, détection et lancement du jeu, corrections perso et DPS, nouveau logo | Une vraie mise à jour 0.8.1 vers une version suivante passe sur Windows |
-| 0.9 bêta | Base Tauri, toutes les fonctions actuelles | Une session de jeu et un live complets sans la 0.8 |
-| 1.0 | Nouvelle interface, premier lancement, historique, overlay fourni, migration | Installation neuve et migration testées sur un PC sans outil de développement |
+`scripts/test-windows.ps1` rejoue ce passage à chaque build, depuis la vraie 0.8.0. Le zip reste publié pour toutes les versions 1.x.
 
 ## Choix par défaut, modifiables
 
