@@ -4,7 +4,7 @@ import { DISCIPLINES } from "./catalog";
 import { displayDiscipline, displayStyle } from "./labels";
 import { buildActivity } from "./presence";
 import { SAMPLE_LINES } from "./sample-log";
-import { applyLog, emptySession } from "./session";
+import { applyLog, emptySession, fightSeconds } from "./session";
 import { splitRecord } from "./parser";
 
 test("splitRecord keeps empty fields", () => {
@@ -90,4 +90,31 @@ test("combat style and discipline display in English", () => {
     assert.doesNotMatch(displayStyle(item.style) ?? "", /[àâäéèêëïîôùûüç]/i);
     assert.doesNotMatch(displayDiscipline(item.name) ?? "", /[àâäéèêëïîôùûüç]/i);
   }
+});
+
+const DISCIPLINE_LINE = SAMPLE_LINES[1];
+const AREA_LINE = SAMPLE_LINES[0];
+const as = (line: string, player: string) => line.replace(/@[^|#]+#\d+/, player);
+
+test("a group member changing discipline does not replace the local character", () => {
+  const state = applyLog([...SAMPLE_LINES.slice(0, 2), as(DISCIPLINE_LINE, "@Group Mate#999")]);
+  assert.equal(state.characterName, "Kaelen Voss");
+  assert.equal(state.characterId, "689501114780001");
+});
+
+test("switching character forgets everything about the previous one", () => {
+  const state = applyLog([...SAMPLE_LINES.slice(0, 9), as(AREA_LINE, "@Republic Alt#777")]);
+  assert.equal(state.characterName, "Republic Alt");
+  assert.equal(state.discipline, null);
+  assert.equal(state.faction, null);
+  assert.equal(state.origin, null);
+  assert.equal(state.companion, null);
+  assert.equal(state.sessionDamage, 0);
+});
+
+test("a fight that crosses midnight keeps its real length", () => {
+  const state = emptySession();
+  state.fight.startedAt = "23:59:50.000";
+  state.fightEndedAt = "00:01:50.000";
+  assert.equal(fightSeconds(state), 120);
 });

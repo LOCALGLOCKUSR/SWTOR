@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
-using System.Text;
+using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace Holocom;
@@ -20,11 +20,14 @@ internal static class Program
     {
         try
         {
+            // An open Holocom would lock the files being replaced. The update reopens it when it is done.
+            if (Updater.IsInstalling()) return;
+
             using var mutex = new Mutex(true, @"Local\HolocomDesktop", out var created);
             if (!created)
             {
                 Native.ShowExisting();
-                if (Play) GameLaunch.Start();
+                if (Play) GameLaunch.Start().GetAwaiter().GetResult();
                 return;
             }
 
@@ -110,7 +113,7 @@ internal sealed class HolocomWindow : Form
         tray.DoubleClick += (_, _) => Reveal();
         tray.ContextMenuStrip = new ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("Open Holocom", null, (_, _) => Reveal());
-        tray.ContextMenuStrip.Items.Add("Play SWTOR", null, (_, _) => LaunchGame());
+        tray.ContextMenuStrip.Items.Add("Play SWTOR", null, async (_, _) => await LaunchGame());
         tray.ContextMenuStrip.Items.Add("Write a stream bubble (Ctrl+Shift+Enter)", null, (_, _) => say.Open());
         tray.ContextMenuStrip.Items.Add("Quit", null, (_, _) => Quit());
 
@@ -177,7 +180,7 @@ internal sealed class HolocomWindow : Form
         {
             ShortcutRepair.Apply();
             status.Text = "Holocom is checking for updates…";
-            if (await UpdateCheck.TryStart())
+            if (await Updater.TryStart(text => status.Text = text))
             {
                 allowClose = true;
                 Close();
@@ -188,7 +191,7 @@ internal sealed class HolocomWindow : Form
             await EnsureServer();
             await OpenView();
             watch.Start();
-            if (Program.Play) LaunchGame();
+            if (Program.Play) await LaunchGame();
         }
         catch (Exception error)
         {
@@ -297,11 +300,11 @@ internal sealed class HolocomWindow : Form
         Quit();
     }
 
-    private void LaunchGame()
+    private async Task LaunchGame()
     {
         try
         {
-            GameLaunch.Start();
+            await GameLaunch.Start();
         }
         catch (Exception error)
         {
@@ -357,22 +360,23 @@ internal sealed class HolocomWindow : Form
 
 internal static class GameLaunch
 {
-    public static void Start()
+    /// <summary>The local service finds and starts the game, so every button behaves the same way.</summary>
+    public static async Task Start()
     {
-        var start = new ProcessStartInfo(Program.Node, $"\"{System.IO.Path.Combine(Program.Root, "launch-game.cjs")}\"")
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        using var response = await client.PostAsync($"http://127.0.0.1:{Program.Port}/api/launch", null).ConfigureAwait(false);
+        if (response.IsSuccessStatusCode) return;
+        var message = "SWTOR could not be launched.";
+        try
         {
-            WorkingDirectory = Program.Root,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true,
-        };
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("SWTOR could not be launched.");
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit(15000);
-        if (process.ExitCode != 0)
-        {
-            throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "SWTOR was not found. Set the path to swtor.exe in Holocom." : error.Trim());
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            message = doc.RootElement.GetProperty("error").GetString() ?? message;
         }
+        catch (Exception error)
+        {
+            Log.Write(error);
+        }
+        throw new InvalidOperationException(message);
     }
 }
 
@@ -394,43 +398,111 @@ internal static class EdgeApp
     }
 }
 
-internal static class UpdateCheck
+internal static class Updater
 {
-    public static async Task<bool> TryStart()
+    private const string Releases = "https://github.com/LOCALGLOCKUSR/SWTOR/releases";
+    private const string Package = "Holocom-Windows.zip";
+    private static readonly TimeSpan Stalled = TimeSpan.FromSeconds(30);
+
+    /// <summary>True while update.ps1 replaces the files. An abandoned lock is ignored after 5 minutes.</summary>
+    public static bool IsInstalling()
     {
         if (Environment.GetEnvironmentVariable("HOLOCOM_SKIP_UPDATE") == "1") return false;
+        var file = System.IO.Path.Combine(Program.Root, "updating.lock");
+        return File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < TimeSpan.FromMinutes(5);
+    }
+
+    public static async Task<bool> TryStart(Action<string> report)
+    {
+        if (Environment.GetEnvironmentVariable("HOLOCOM_SKIP_UPDATE") == "1") return false;
+        var temp = System.IO.Path.GetTempPath();
+        var zip = System.IO.Path.Combine(temp, "Holocom-Windows-update.zip");
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Holocom", "0.7"));
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            using var response = await client.GetAsync("https://api.github.com/repos/LOCALGLOCKUSR/SWTOR/releases/latest");
-            if (!response.IsSuccessStatusCode) return false;
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var latest = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
-            if (!IsNewer(latest, InstalledVersion())) return false;
+            var latest = await LatestVersion();
+            if (latest is null || !IsNewer(latest, InstalledVersion())) return false;
 
-            using var download = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-            var zipBytes = await download.GetByteArrayAsync("https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Windows.zip");
-            if (zipBytes.Length < 1_000_000 || zipBytes[0] != (byte)'P' || zipBytes[1] != (byte)'K') return false;
+            using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Holocom");
+            var expected = await ExpectedHash(client, latest);
+            var actual = await Download(client, $"{Releases}/download/v{latest}/{Package}", zip,
+                percent => report($"Downloading Holocom {latest}… {percent}%"));
+            if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("The downloaded update is damaged.");
+            }
 
-            var zip = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Holocom-Windows-update.zip");
-            await File.WriteAllBytesAsync(zip, zipBytes);
-            var script = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "holocom-update.ps1");
-            var relaunch = Program.Play ? "--play" : "";
-            await File.WriteAllTextAsync(script, UpdateScript(zip, relaunch), new UTF8Encoding(false));
-            Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\"")
+            var script = System.IO.Path.Combine(temp, "holocom-update.ps1");
+            File.Copy(System.IO.Path.Combine(Program.Root, "update.ps1"), script, true);
+            var start = new ProcessStartInfo("powershell.exe")
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
-            });
+                WorkingDirectory = temp,
+            };
+            foreach (var part in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Root", Program.Root, "-Zip", zip })
+            {
+                start.ArgumentList.Add(part);
+            }
+            if (Program.Play) start.ArgumentList.Add("-Play");
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("The update did not start.");
+            Log.Write($"Installing Holocom {latest}.");
             return true;
         }
         catch (Exception error)
         {
-            Log.Write(error);
+            Log.Write("Update skipped: " + error.Message);
+            try { File.Delete(zip); } catch { /* The next download replaces it. */ }
             return false;
         }
+    }
+
+    /// <summary>Reads the website redirect, which is not subject to the GitHub API limit.</summary>
+    private static async Task<string?> LatestVersion()
+    {
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Holocom");
+        using var request = new HttpRequestMessage(HttpMethod.Head, $"{Releases}/latest");
+        using var response = await client.SendAsync(request);
+        var match = Regex.Match(response.Headers.Location?.ToString() ?? "", @"/releases/tag/v?(\d+(?:\.\d+)*)$");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    private static async Task<string> ExpectedHash(HttpClient client, string version)
+    {
+        using var timeout = new CancellationTokenSource(Stalled);
+        var sums = await client.GetStringAsync($"{Releases}/download/v{version}/SHA256SUMS.txt", timeout.Token);
+        var match = Regex.Match(sums, @"^([0-9a-fA-F]{64})\s+\*?" + Regex.Escape(Package) + @"\s*$", RegexOptions.Multiline);
+        return match.Success ? match.Groups[1].Value : throw new InvalidDataException("The update has no checksum.");
+    }
+
+    /// <summary>Stops only when nothing arrives for 30 seconds, so a slow connection can finish.</summary>
+    private static async Task<string> Download(HttpClient client, string url, string file, Action<int> progress)
+    {
+        using var stalled = new CancellationTokenSource(Stalled);
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, stalled.Token);
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentLength ?? 0;
+        await using var source = await response.Content.ReadAsStreamAsync(stalled.Token);
+        await using var target = File.Create(file);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[128 * 1024];
+        long received = 0;
+        var shown = -1;
+        while (true)
+        {
+            stalled.CancelAfter(Stalled);
+            var count = await source.ReadAsync(buffer, stalled.Token);
+            if (count == 0) break;
+            await target.WriteAsync(buffer.AsMemory(0, count));
+            hash.AppendData(buffer, 0, count);
+            received += count;
+            var percent = total > 0 ? (int)(received * 100 / total) : 0;
+            if (percent == shown) continue;
+            shown = percent;
+            progress(percent);
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
     }
 
     private static string InstalledVersion()
@@ -457,35 +529,6 @@ internal static class UpdateCheck
             if (a != b) return a > b;
         }
         return false;
-    }
-
-    private static string UpdateScript(string zip, string relaunch)
-    {
-        return string.Join("\r\n", new[]
-        {
-            "$ErrorActionPreference = 'Stop'",
-            $"$Root = '{Program.Root.Replace("'", "''")}'",
-            $"$Zip = '{zip.Replace("'", "''")}'",
-            "$Stage = Join-Path $env:TEMP 'Holocom-update'",
-            "Start-Sleep -Seconds 2",
-            "try {",
-            "  Get-Process -Name Holocom,node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like \"$Root*\" } | Stop-Process -Force -ErrorAction SilentlyContinue",
-            "  if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }",
-            "  Expand-Archive -Path $Zip -DestinationPath $Stage -Force",
-            "  if (-not (Test-Path (Join-Path $Stage 'Holocom.exe'))) { throw 'Holocom archive is incomplete.' }",
-            "  foreach ($name in @('app', 'runtime')) {",
-            "    $target = Join-Path $Root $name",
-            "    if (Test-Path $target) { Remove-Item $target -Recurse -Force }",
-            "  }",
-            "  Copy-Item -Path (Join-Path $Stage '*') -Destination $Root -Recurse -Force",
-            "} catch {",
-            "  $Log = Join-Path $env:LOCALAPPDATA 'Holocom\\holocom.log'",
-            "  Add-Content -Path $Log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' Update failed: ' + $_.Exception.Message)",
-            "}",
-            "$env:HOLOCOM_SKIP_UPDATE = '1'",
-            $"Start-Process -FilePath (Join-Path $Root 'Holocom.exe') -ArgumentList '{relaunch}' -WorkingDirectory $Root",
-            "",
-        });
     }
 }
 

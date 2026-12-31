@@ -1,7 +1,6 @@
-import { open, readdir, stat } from "node:fs/promises";
-import path from "node:path";
+import { open, stat } from "node:fs/promises";
 import { discordClientId } from "./config";
-import { detectLogDir, detectProcesses, findGamePath } from "./detect";
+import { detectLogDir, detectProcesses, findGamePath, newestLog } from "./detect";
 import { clearPresence, pushPresence } from "./discord";
 import { refreshUploadedAssets } from "./discord-assets";
 import { applyLine, emptySession, type SessionState } from "./session";
@@ -17,7 +16,7 @@ type LiveStore = {
   gamePath: string | null;
   gameRunning: boolean;
   sawGame: boolean;
-  missingGameTicks: number;
+  missingSince: number | null;
   discordRunning: boolean;
   discord: { connected: boolean; detail: string };
 };
@@ -37,7 +36,7 @@ function store(): LiveStore {
       gamePath: null,
       gameRunning: false,
       sawGame: false,
-      missingGameTicks: 0,
+      missingSince: null,
       discordRunning: false,
       discord: { connected: false, detail: "Discord is not configured" },
     };
@@ -47,21 +46,6 @@ function store(): LiveStore {
 
 export function liveEnabled(): boolean {
   return process.env.HOLOCOM_LIVE === "1" || process.env.HOLOCOM_AUTO === "1";
-}
-
-async function newestLog(dir: string): Promise<string | null> {
-  const entries = await readdir(/* turbopackIgnore: true */ dir);
-  const logs = entries.filter((name) => /^combat_.*\.txt$/i.test(name));
-  if (!logs.length) return null;
-  const ranked = await Promise.all(
-    logs.map(async (name) => {
-      const full = path.join(dir, name);
-      const info = await stat(/* turbopackIgnore: true */ full);
-      return { full, mtime: info.mtimeMs };
-    }),
-  );
-  ranked.sort((a, b) => b.mtime - a.mtime);
-  return ranked[0]?.full ?? null;
 }
 
 let ticking = false;
@@ -90,20 +74,30 @@ async function tick() {
   }
 }
 
+let processCheck: { at: number; value: Awaited<ReturnType<typeof detectProcesses>> } | null = null;
+
+// Listing Windows processes starts a program, so it runs every 3 seconds instead of every tick.
+async function cachedProcesses() {
+  if (!processCheck || Date.now() - processCheck.at >= 3000) {
+    processCheck = { value: await detectProcesses(), at: Date.now() };
+  }
+  return processCheck.value;
+}
+
 async function tickOnce() {
   const current = store();
   const detected = await detectLogDir();
-  const processes = await detectProcesses();
+  const processes = await cachedProcesses();
   current.logDir = detected.logDir;
-  current.gamePath = await findGamePath();
+  current.gamePath = await findGamePath(processes.gameRunning);
   current.gameRunning = processes.gameRunning;
   current.discordRunning = processes.discordRunning;
 
   if (processes.gameRunning) {
     current.sawGame = true;
-    current.missingGameTicks = 0;
+    current.missingSince = null;
   } else if (current.sawGame) {
-    current.missingGameTicks += 1;
+    current.missingSince ??= Date.now();
   }
 
   const clientId = await discordClientId();
@@ -112,7 +106,7 @@ async function tickOnce() {
   if (process.platform === "win32" && !processes.gameRunning) {
     current.discord = await clearPresence(clientId);
     if (!current.sawGame) current.error = "Waiting for SWTOR to start";
-    if (current.sawGame && current.missingGameTicks >= 8) {
+    if (current.sawGame && current.missingSince !== null && Date.now() - current.missingSince >= 8000) {
       process.exit(0);
     }
     if (!current.sawGame) return;

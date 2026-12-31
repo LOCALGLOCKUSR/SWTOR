@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { discordClientId, readConfig, writeConfig } from "@/lib/config";
+import { forgetDetectedPaths, isDirectory, resolveGamePath } from "@/lib/detect";
 import { liveEnabled } from "@/lib/live";
 
 function sameOrigin(request: Request): boolean {
@@ -48,13 +49,21 @@ export async function POST(request: Request) {
     if (!gamePath) {
       return Response.json({ error: "Enter the path to swtor.exe." }, { status: 400 });
     }
-    if (!gamePath.toLowerCase().endsWith("swtor.exe")) {
-      return Response.json({ error: "The path must point to swtor.exe." }, { status: 400 });
+    const resolved = await resolveGamePath(gamePath);
+    if (!resolved) {
+      return Response.json({ error: "SWTOR was not found there. Choose the game folder or swtor.exe." }, { status: 400 });
     }
-    next.gamePath = gamePath;
+    next.gamePath = resolved;
   }
-  if (body.logDir !== undefined) next.logDir = body.logDir.trim();
+  if (body.logDir !== undefined) {
+    const logDir = body.logDir.trim();
+    if (logDir && !(await isDirectory(logDir))) {
+      return Response.json({ error: "The combat log folder does not exist." }, { status: 400 });
+    }
+    next.logDir = logDir || undefined;
+  }
 
   await writeConfig(next);
+  forgetDetectedPaths();
   return Response.json({ ...next, configured: Boolean(next.discordClientId) });
 }

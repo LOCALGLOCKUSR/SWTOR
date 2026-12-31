@@ -46,6 +46,8 @@ function connectOnce(clientId: string): Promise<net.Socket> {
 
 let socket: net.Socket | null = null;
 let lastPayload = "";
+let lastSentAt = 0;
+const MIN_INTERVAL_MS = 4000; // Discord drops activity updates that arrive faster.
 const startedAt = Math.floor(Date.now() / 1000);
 
 export async function pushPresence(state: SessionState, clientId: string | null): Promise<DiscordStatus> {
@@ -54,6 +56,7 @@ export async function pushPresence(state: SessionState, clientId: string | null)
   try {
     if (!socket || socket.destroyed) {
       socket = await connectOnce(clientId);
+      lastPayload = "";
       socket.on("close", () => {
         socket = null;
       });
@@ -79,8 +82,9 @@ export async function pushPresence(state: SessionState, clientId: string | null)
       },
     };
     const serialized = JSON.stringify(payload.args.activity);
-    if (serialized !== lastPayload) {
+    if (serialized !== lastPayload && Date.now() - lastSentAt >= MIN_INTERVAL_MS) {
       socket.write(encode(1, payload));
+      lastSentAt = Date.now();
       lastPayload = serialized;
     }
     return { connected: true, detail: "Presence sent to Discord" };
@@ -102,14 +106,16 @@ export async function clearPresence(clientId: string | null): Promise<DiscordSta
         socket = null;
       });
     }
-    socket.write(
-      encode(1, {
-        cmd: "SET_ACTIVITY",
-        nonce: `${Date.now()}`,
-        args: { pid: process.pid, activity: null },
-      }),
-    );
-    lastPayload = "";
+    if (lastPayload) {
+      socket.write(
+        encode(1, {
+          cmd: "SET_ACTIVITY",
+          nonce: `${Date.now()}`,
+          args: { pid: process.pid, activity: null },
+        }),
+      );
+      lastPayload = "";
+    }
     return { connected: true, detail: "Presence cleared" };
   } catch (error) {
     socket = null;

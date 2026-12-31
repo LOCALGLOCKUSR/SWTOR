@@ -133,7 +133,7 @@ export function Dashboard() {
   async function saveGamePath(): Promise<boolean> {
     const nextPath = gamePath.trim();
     if (!nextPath) {
-      setConfigMessage("Enter the path to swtor.exe.");
+      setConfigMessage("Enter the SWTOR folder or the path to swtor.exe.");
       return false;
     }
     const response = await fetch("/api/config", {
@@ -180,7 +180,7 @@ export function Dashboard() {
       <header className="flex flex-col gap-4 border-b border-amber-200/15 pb-5 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/holocom.png" alt="" className="size-14 rounded-2xl ring-1 ring-amber-200/30" />
+          <img src="/icons/holocom.png" alt="" className="size-14" />
           <div>
             <p className="text-[11px] tracking-[0.32em] text-amber-200/80 uppercase">Holocom</p>
             <h1 className="font-heading text-2xl text-balance md:text-3xl">SWTOR presence</h1>
@@ -365,8 +365,8 @@ export function Dashboard() {
                 <Input
                   value={gamePath}
                   onChange={(event) => setGamePath(event.target.value)}
-                  placeholder={payload.gamePath ?? "Path to swtor.exe"}
-                  aria-label="Path to swtor.exe"
+                  placeholder={payload.gamePath ?? "SWTOR folder or swtor.exe"}
+                  aria-label="SWTOR folder or swtor.exe"
                 />
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Button type="button" onClick={() => void launchGame()}>
@@ -377,6 +377,9 @@ export function Dashboard() {
                   </Button>
                 </div>
                 {configMessage ? <p className="text-sm text-muted-foreground">{configMessage}</p> : null}
+                <p className="text-sm text-muted-foreground">
+                  {payload.gamePath ? `SWTOR: ${payload.gamePath}` : "SWTOR was not found. Paste its folder above."}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {payload.logDir ? `Combat log: ${payload.logDir}` : "No combat log folder found."}
                 </p>

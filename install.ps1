@@ -2,6 +2,8 @@
 #   irm https://raw.githubusercontent.com/LOCALGLOCKUSR/SWTOR/main/install.ps1 | iex
 
 $ErrorActionPreference = "Stop"
+# The progress bar of Windows PowerShell makes large downloads many times slower.
+$ProgressPreference = "SilentlyContinue"
 $Root = Join-Path $env:LOCALAPPDATA "Holocom"
 $SetupUrl = "https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Setup.exe"
 $ZipUrl = "https://github.com/LOCALGLOCKUSR/SWTOR/releases/latest/download/Holocom-Windows.zip"

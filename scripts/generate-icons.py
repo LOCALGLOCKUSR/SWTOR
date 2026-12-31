@@ -169,8 +169,7 @@ def save(name: str, kind: str, accent: str, fill: str, caption: str | None = Non
 
 
 def main() -> None:
-    save("holocom", "holocom", "#d6b25e", "#0b1020")
-    save("unknown", "holocom", "#d6b25e", "#0b1020")
+    # holocom.png, unknown.png and windows/holocom.ico are exported from brand/holocom*.svg.
     save("republic", "republic", "#60a5fa", "#071428")
     save("empire", "empire", "#ef4444", "#2a0d0d")
     save("tank", "shield", "#94a3b8", "#111827")

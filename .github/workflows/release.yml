@@ -22,6 +22,9 @@ jobs:
           dotnet-version: 8.0.x
       - run: npm ci
       - run: npm test
+      - name: Test the updater
+        shell: powershell
+        run: ./windows/tests/update.tests.ps1
       - run: npm run build
       - name: Build Holocom desktop app
         shell: pwsh
@@ -45,7 +48,7 @@ jobs:
           Copy-Item "windows/Holocom.cmd" "$stage/Holocom.cmd"
           Copy-Item "windows/Play-SWTOR.cmd" "$stage/Play-SWTOR.cmd"
           Copy-Item "windows/holocom.cjs" "$stage/holocom.cjs"
-          Copy-Item "windows/launch-game.cjs" "$stage/launch-game.cjs"
+          Copy-Item "windows/update.ps1" "$stage/update.ps1"
           Copy-Item "README.md" "$stage/README.md"
           Set-Content -Path "$stage/version.txt" -Value $version -NoNewline
           Copy-Item "discord-app-id.txt" "$stage/discord-app-id.txt"
@@ -68,6 +71,14 @@ jobs:
           ) | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) { throw "Inno Setup was not found." }
           & $iscc "windows\holocom.iss"
+          if ($LASTEXITCODE -ne 0) { throw "The installer could not be built." }
+      - name: Write checksums
+        shell: pwsh
+        run: |
+          $lines = foreach ($name in "Holocom-Setup.exe", "Holocom-Windows.zip") {
+            "$((Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLower())  $name"
+          }
+          Set-Content -Path "dist/SHA256SUMS.txt" -Value $lines
       - uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -75,6 +86,7 @@ jobs:
             dist/Holocom-Windows.zip
             dist/Holocom-Setup.cmd
             dist/install.ps1
+            dist/SHA256SUMS.txt
           body: |
             Windows installer: download `Holocom-Setup.exe` and run it.
 

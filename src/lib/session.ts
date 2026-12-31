@@ -110,6 +110,10 @@ function emptyFight(): FightStats {
 }
 
 function rememberIdentity(state: SessionState, name: string | null, id: string | null) {
+  // Another character in the same log: nothing known about the previous one still applies.
+  if (id && state.characterId && id !== state.characterId) {
+    Object.assign(state, emptySession(), { linesRead: state.linesRead, lastEventAt: state.lastEventAt });
+  }
   if (name) state.characterName = name;
   if (id) state.characterId = id;
 }
@@ -162,6 +166,8 @@ export function applyLine(state: SessionState, line: string): SessionState {
 
   const discipline = parseDiscipline(record);
   if (discipline) {
+    // Group members change discipline in this log too. Only AreaEntered names the local player.
+    if (state.characterId && source.id !== state.characterId) return state;
     rememberIdentity(state, source.name, source.id);
     state.styleId = discipline.styleId;
     state.disciplineId = discipline.disciplineId;
@@ -247,7 +253,9 @@ export function fightSeconds(state: SessionState, nowLabel?: string): number {
 }
 
 function secondsBetween(start: string, end: string): number {
-  return Math.max(0, toSeconds(end) - toSeconds(start));
+  const seconds = toSeconds(end) - toSeconds(start);
+  // Log times have no date, so a large step back means the fight crossed midnight.
+  return Math.max(0, seconds < -43_200 ? seconds + 86_400 : seconds);
 }
 
 function toSeconds(label: string): number {
